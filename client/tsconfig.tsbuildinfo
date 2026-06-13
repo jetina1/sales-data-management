@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/components/documentupload.tsx","./src/components/formfield.tsx","./src/hooks/useauth.ts","./src/hooks/usegeography.ts","./src/layouts/applayout.tsx","./src/pages/loginpage.tsx","./src/pages/merchantlistpage.tsx","./src/pages/merchantregistrationpage.tsx","./src/schemas/merchantschema.ts"],"version":"5.9.3"}
