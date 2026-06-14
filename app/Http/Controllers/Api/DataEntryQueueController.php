@@ -5,20 +5,24 @@ namespace App\Http\Controllers\Api;
 use App\Enums\DataEntryQueueStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DataEntry\UpdateDataEntryQueueStatusRequest;
 use App\Http\Resources\DataEntryQueueResource;
 use App\Models\DataEntryQueueItem;
 use App\Models\User;
+use App\Services\AgentShortCodeService;
 use App\Services\DataEntryQueueService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DataEntryQueueController extends Controller
 {
-    public function __construct(protected DataEntryQueueService $service) {}
+    public function __construct(
+        protected DataEntryQueueService $service,
+        protected AgentShortCodeService $shortCodeService,
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -83,6 +87,7 @@ class DataEntryQueueController extends Controller
         return response()->json([
             'columns' => $grouped,
             'stats' => $this->service->statsForUser($user),
+            'short_code_quota' => $this->service->shortCodeQuotaSummary(),
         ]);
     }
 
@@ -102,19 +107,11 @@ class DataEntryQueueController extends Controller
         ], 403);
     }
 
-    public function updateStatus(Request $request, DataEntryQueueItem $entryQueue): DataEntryQueueResource
+    public function updateStatus(UpdateDataEntryQueueStatusRequest $request, DataEntryQueueItem $entryQueue): DataEntryQueueResource
     {
         $this->authorize('updateStatus', $entryQueue);
 
-        $validated = $request->validate([
-            'status' => ['required', Rule::in(['todo', 'doing', 'submitted', 'invalid'])],
-            'external_reference' => ['required_if:status,submitted', 'nullable', 'string', 'max:50'],
-            'invalid_reason' => ['required_if:status,invalid', 'nullable', 'string', 'max:2000'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-        ], [
-            'external_reference.required_if' => 'Agent short code is required when marking submitted.',
-            'invalid_reason.required_if' => 'A reason is required when marking invalid.',
-        ]);
+        $validated = $request->validated();
 
         $updated = $this->service->transition(
             $entryQueue,
@@ -123,7 +120,14 @@ class DataEntryQueueController extends Controller
             $validated
         );
 
-        return new DataEntryQueueResource($updated);
+        $quotaWarning = $this->service->consumeQuotaWarning();
+
+        return (new DataEntryQueueResource($updated))
+            ->additional(array_filter([
+                'warning' => $quotaWarning
+                    ? $this->shortCodeService->lowQuotaWarningMessage($quotaWarning)
+                    : null,
+            ]));
     }
 
     public function download(DataEntryQueueItem $entryQueue): StreamedResponse
@@ -159,7 +163,8 @@ class DataEntryQueueController extends Controller
                     ['label' => 'Organization Name', 'value' => $reg->organization_name],
                     ['label' => 'Owner Name', 'value' => $reg->owner_name],
                     ['label' => 'Region', 'value' => $reg->region],
-                    ['label' => 'City', 'value' => $reg->city],
+                    ['label' => 'District', 'value' => $reg->district],
+                    ['label' => 'Street', 'value' => $reg->city],
                     ['label' => 'Phone Number', 'value' => $reg->phone_number],
                 ]);
             } else {

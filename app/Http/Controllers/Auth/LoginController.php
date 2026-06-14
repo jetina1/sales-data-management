@@ -20,7 +20,9 @@ class LoginController extends Controller
 
     public function showLoginForm(): View
     {
-        return view('auth.login');
+        return view('auth.login', [
+            'demoAccounts' => config('app.debug') ? config('demo.accounts', []) : [],
+        ]);
     }
 
     public function login(LoginRequest $request): RedirectResponse
@@ -46,6 +48,7 @@ class LoginController extends Controller
         $home = match (true) {
             $user->isDataEntryOfficer() => route('entry-queue.index'),
             $user->isFieldCollector() => route('sales.register'),
+            $user->isSalesManager() => route('employees.index'),
             default => route('dashboard'),
         };
 

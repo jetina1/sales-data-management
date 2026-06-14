@@ -9,23 +9,31 @@ class UserPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Supervisor);
+        return $user->hasRole(UserRole::Admin, UserRole::Supervisor, UserRole::SalesManager);
     }
 
     public function view(User $user, User $model): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Supervisor) || $user->id === $model->id;
+        if ($user->id === $model->id) {
+            return true;
+        }
+
+        if ($user->hasRole(UserRole::Admin, UserRole::Supervisor)) {
+            return true;
+        }
+
+        return $user->isSalesManager() && $model->isFieldCollector();
     }
 
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() || $user->isSalesManager();
     }
 
     public function update(User $user, User $model): bool
     {
         if ($model->isFieldCollector()) {
-            return $user->isAdmin();
+            return $user->isAdmin() || $user->isSalesManager();
         }
 
         if ($user->isAdmin()) {

@@ -31,4 +31,9 @@ class UserFactory extends Factory
     {
         return $this->state(fn () => ['role' => UserRole::Admin]);
     }
+
+    public function salesManager(): static
+    {
+        return $this->state(fn () => ['role' => UserRole::SalesManager]);
+    }
 }

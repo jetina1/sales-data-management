@@ -109,8 +109,4 @@ class DataEntryQueueItem extends Model
             : $registration->agent_code;
     }
 
-    public function defaultSubmittedShortCode(): ?string
-    {
-        return $this->external_reference ?: $this->registrationShortCode();
-    }
 }

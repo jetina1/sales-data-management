@@ -26,13 +26,23 @@ class SalesUserController extends Controller
     {
         $this->authorize('create', User::class);
 
+        $manager = auth()->user();
+
+        if ($manager->isSalesManager()) {
+            $manager->loadMissing(['region', 'zone', 'district']);
+        }
+
         return view('employees.create-sales', [
-            'roles' => [
-                UserRole::FieldCollector->value => UserRole::FieldCollector->label(),
-                UserRole::DataEntryOfficer->value => UserRole::DataEntryOfficer->label(),
-                UserRole::Admin->value => UserRole::Admin->label(),
-            ],
+            'roles' => $manager->isSalesManager()
+                ? [UserRole::FieldCollector->value => UserRole::FieldCollector->label()]
+                : [
+                    UserRole::FieldCollector->value => UserRole::FieldCollector->label(),
+                    UserRole::DataEntryOfficer->value => UserRole::DataEntryOfficer->label(),
+                    UserRole::Admin->value => UserRole::Admin->label(),
+                ],
             'regions' => $this->geography->allRegions(),
+            'usesManagerGeography' => $manager->isSalesManager(),
+            'managerArea' => $manager->isSalesManager() ? $manager : null,
         ]);
     }
 

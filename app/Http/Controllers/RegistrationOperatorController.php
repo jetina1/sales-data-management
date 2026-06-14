@@ -94,7 +94,9 @@ class RegistrationOperatorController extends Controller
 
         return redirect()
             ->route('operators.show', $registration)
-            ->with('success', "Operator created — ID: {$operator->operator_code}, Username: {$operator->username}");
+            ->with('success', $registration->type === \App\Enums\RegistrationType::Agent
+                ? "Operator created — ID: {$operator->operator_code}, Username: {$operator->username}. Waiting for sales to activate the agent."
+                : "Operator created — ID: {$operator->operator_code}, Username: {$operator->username}");
     }
 
     public function preview(Request $request): JsonResponse

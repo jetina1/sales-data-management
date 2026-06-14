@@ -79,6 +79,8 @@ class RegistrationOperatorTest extends TestCase
             'sex' => Sex::Male->value,
             'created_by' => $admin->id,
         ]);
+
+        $this->assertSame(SalesRegistrationStatus::ActivationPending, $registration->fresh()->status);
     }
 
     public function test_data_entry_officer_can_create_operator_for_assigned_organization(): void
@@ -132,14 +134,15 @@ class RegistrationOperatorTest extends TestCase
             ->assertSee($registration->organization_name);
     }
 
-    public function test_data_entry_officer_can_register_agent(): void
+    public function test_data_entry_officer_cannot_register_agent(): void
     {
         $officer = User::factory()->create(['role' => UserRole::DataEntryOfficer]);
 
         $this->actingAs($officer)
             ->get(route('sales.register'))
-            ->assertOk()
-            ->assertSee('Register Agent or Merchant');
+            ->assertForbidden();
+
+        $this->assertFalse($officer->can('create', \App\Models\SalesRegistration::class));
     }
 
     public function test_organization_can_have_multiple_operators(): void

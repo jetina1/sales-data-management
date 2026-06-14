@@ -22,7 +22,11 @@
         <p class="text-muted small mb-0 font-monospace">{{ $registration->reference_code }}</p>
     </div>
     <div class="d-flex align-items-center gap-2">
-        @if($registration->operators->isNotEmpty())
+        @if($registration->isActivated())
+        <span class="badge bg-success">Agent activated</span>
+        @elseif($registration->isActivationPending())
+        <span class="badge bg-warning text-dark">Waiting for sales activation</span>
+        @elseif($registration->operators->isNotEmpty())
         <span class="badge bg-success">Operator created</span>
         @else
         <span class="badge bg-warning text-dark">Pending operator setup</span>

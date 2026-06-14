@@ -4,7 +4,13 @@
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
         <h4 class="mb-1">Register Staff</h4>
-        <p class="text-muted small mb-0">Create a sales, data entry, or admin account — username and password are generated automatically.</p>
+        <p class="text-muted small mb-0">
+            @if($usesManagerGeography ?? false)
+                Create a sales account in your assigned area — username and password are generated automatically.
+            @else
+                Create a sales, data entry, or admin account — username and password are generated automatically.
+            @endif
+        </p>
     </div>
     <a href="{{ route('employees.index') }}" class="btn btn-sm btn-outline-secondary">Back to Employees</a>
 </div>
@@ -43,7 +49,14 @@
                                 @endforeach
                             </select>
                         </div>
-                        @include('employees._geography-fields', ['regions' => $regions, 'required' => false])
+                        @unless($usesManagerGeography ?? false)
+                        @include('employees._geography-fields', [
+                            'regions' => $regions,
+                            'required' => false,
+                            'showSalesManagerGeographyNote' => false,
+                            'showGeographyRequiredScript' => false,
+                        ])
+                        @endunless
                         <div class="col-md-6">
                             <label class="form-label">Username</label>
                             <input type="text" id="generated-username" class="form-control font-monospace bg-light" value="—" readonly tabindex="-1" aria-readonly="true">

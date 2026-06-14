@@ -3,13 +3,14 @@
 namespace App\Http\Requests\Sales;
 
 use App\Http\Requests\Sales\Concerns\MergesSalesRepIdentity;
+use App\Http\Requests\Sales\Concerns\ValidatesUniqueAgentTinNumber;
 use App\Models\SalesRegistration;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreAgentRegistrationRequest extends FormRequest
 {
-    use MergesSalesRepIdentity;
+    use MergesSalesRepIdentity, ValidatesUniqueAgentTinNumber;
 
     /** @var list<string> */
     private const OPTIONAL_DOCUMENTS = [
@@ -30,11 +31,12 @@ class StoreAgentRegistrationRequest extends FormRequest
             'sales_name' => ['required', 'string', 'max:255'],
             'sales_phone_number' => ['required', 'string', 'max:20'],
             'parent_short_code' => ['required', 'string', 'max:50'],
-            'tin_number' => ['required', 'string', 'max:50'],
+            'tin_number' => array_merge(['required'], $this->uniqueAgentTinNumberRules()),
             'trade_licence_number' => ['required', 'string', 'max:100'],
             'organization_name' => ['required', 'string', 'max:255'],
             'owner_name' => ['required', 'string', 'max:255'],
             'region' => ['required', 'string', Rule::in(config('fdcms.regions', []))],
+            'district' => ['required', 'string', Rule::in(config('fdcms.agent_districts', []))],
             'city' => ['required', 'string', 'max:100'],
             'phone_number' => ['required', 'string', 'max:20'],
             'id_front' => $this->fileRule('id_front'),
@@ -56,6 +58,11 @@ class StoreAgentRegistrationRequest extends FormRequest
         }
 
         return ['required', ...$image];
+    }
+
+    public function messages(): array
+    {
+        return $this->uniqueAgentTinNumberMessages();
     }
 
     protected function draftHasDocument(string $key): bool

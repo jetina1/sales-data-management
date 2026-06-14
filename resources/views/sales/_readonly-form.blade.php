@@ -39,7 +39,10 @@
         @include('partials.copy-field', ['label' => 'Region', 'value' => $registration->region])
         </div>
         <div class="col-md-6">
-        @include('partials.copy-field', ['label' => 'City', 'value' => $registration->city])
+        @include('partials.copy-field', ['label' => 'District', 'value' => $registration->district])
+        </div>
+        <div class="col-md-6">
+        @include('partials.copy-field', ['label' => 'Street', 'value' => $registration->city])
         </div>
         <div class="col-md-6">
         @include('partials.copy-field', ['label' => 'Phone Number', 'value' => $registration->phone_number])

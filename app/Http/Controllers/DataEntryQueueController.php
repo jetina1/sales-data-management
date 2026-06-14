@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Enums\DataEntryQueueStatus;
 use App\Enums\UserRole;
+use App\Http\Requests\DataEntry\UpdateDataEntryQueueStatusRequest;
 use App\Models\DataEntryQueueItem;
 use App\Models\Merchant;
 use App\Models\User;
+use App\Services\AgentShortCodeService;
 use App\Services\DataEntryQueueService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +19,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DataEntryQueueController extends Controller
 {
-    public function __construct(protected DataEntryQueueService $service) {}
+    public function __construct(
+        protected DataEntryQueueService $service,
+        protected AgentShortCodeService $shortCodeService,
+    ) {}
 
     public function index(Request $request): View|RedirectResponse
     {
@@ -39,6 +44,7 @@ class DataEntryQueueController extends Controller
         if ($user->hasRole(UserRole::Admin, UserRole::Supervisor)) {
             return view('entry-queue.tracking', [
                 'tracking' => $this->service->workforceTracking(),
+                'shortCodeQuota' => $this->service->shortCodeQuotaSummary(),
             ]);
         }
 
@@ -53,6 +59,7 @@ class DataEntryQueueController extends Controller
             'doing' => (clone $query)->where('status', DataEntryQueueStatus::Doing)->get(),
             'submitted' => (clone $query)->where('status', DataEntryQueueStatus::Submitted)->limit(20)->get(),
             'stats' => $this->service->statsForUser($user),
+            'shortCodeQuota' => $this->service->shortCodeQuotaSummary(),
         ]);
     }
 
@@ -107,6 +114,7 @@ class DataEntryQueueController extends Controller
                     ->orderBy('id')
                     ->get(),
             ]),
+            'shortCodeQuota' => $this->service->shortCodeQuotaSummary(),
         ]);
     }
 
@@ -165,19 +173,11 @@ class DataEntryQueueController extends Controller
             ->with('info', 'Upload documents by registering an agent or merchant — standalone queue uploads are disabled.');
     }
 
-    public function updateStatus(Request $request, DataEntryQueueItem $entryQueue): RedirectResponse|JsonResponse
+    public function updateStatus(UpdateDataEntryQueueStatusRequest $request, DataEntryQueueItem $entryQueue): RedirectResponse|JsonResponse
     {
         $this->authorize('updateStatus', $entryQueue);
 
-        $validated = $request->validate([
-            'status' => ['required', 'in:todo,doing,submitted,invalid'],
-            'external_reference' => ['required_if:status,submitted', 'nullable', 'string', 'max:50'],
-            'invalid_reason' => ['required_if:status,invalid', 'nullable', 'string', 'max:2000'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-        ], [
-            'external_reference.required_if' => 'Agent short code is required when marking submitted.',
-            'invalid_reason.required_if' => 'A reason is required when marking invalid.',
-        ]);
+        $validated = $request->validated();
 
         try {
             $this->service->transition(
@@ -194,11 +194,25 @@ class DataEntryQueueController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        $quotaWarning = $this->service->consumeQuotaWarning();
+        $warningMessage = $quotaWarning
+            ? $this->shortCodeService->lowQuotaWarningMessage($quotaWarning)
+            : null;
+
         if ($request->expectsJson()) {
-            return response()->json(['message' => 'Status updated.']);
+            return response()->json(array_filter([
+                'message' => 'Status updated.',
+                'warning' => $warningMessage,
+            ]));
         }
 
-        return back()->with('success', 'Status updated.');
+        $redirect = back()->with('success', 'Status updated.');
+
+        if ($warningMessage) {
+            $redirect->with('warning', $warningMessage);
+        }
+
+        return $redirect;
     }
 
     public function download(DataEntryQueueItem $entryQueue): StreamedResponse

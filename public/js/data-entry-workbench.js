@@ -109,7 +109,7 @@
         const itemId = form.dataset.itemId;
         const externalRef = form.querySelector('[name="external_reference"]')?.value?.trim();
         if (!externalRef) {
-            showError('Agent short code is required.');
+            showError('Operator ID is required.');
             return false;
         }
 

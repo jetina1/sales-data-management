@@ -3,8 +3,10 @@
 namespace App\Policies;
 
 use App\Enums\DataEntryQueueStatus;
+use App\Enums\RegistrationType;
 use App\Enums\SalesRegistrationStatus;
 use App\Enums\UserRole;
+use App\Models\RegistrationOperator;
 use App\Models\SalesRegistration;
 use App\Models\User;
 
@@ -15,8 +17,8 @@ class SalesRegistrationPolicy
         return $user->hasRole(
             UserRole::Admin,
             UserRole::Supervisor,
+            UserRole::SalesManager,
             UserRole::FieldCollector,
-            UserRole::DataEntryOfficer,
         );
     }
 
@@ -26,7 +28,29 @@ class SalesRegistrationPolicy
             return true;
         }
 
+        if ($user->isSalesManager()) {
+            $registration->loadMissing('salesRep');
+
+            return $registration->salesRep !== null
+                && $user->managesSalesRep($registration->salesRep);
+        }
+
         return $user->isFieldCollector() && $registration->sales_rep_id === $user->id;
+    }
+
+    public function markInvalid(User $user, SalesRegistration $registration): bool
+    {
+        if (! $user->isSalesManager()) {
+            return false;
+        }
+
+        $registration->loadMissing('salesRep');
+
+        if ($registration->salesRep === null || ! $user->managesSalesRep($registration->salesRep)) {
+            return false;
+        }
+
+        return $registration->canBeMarkedInvalidByManager();
     }
 
     public function create(User $user): bool
@@ -35,7 +59,6 @@ class SalesRegistrationPolicy
             UserRole::Admin,
             UserRole::Supervisor,
             UserRole::FieldCollector,
-            UserRole::DataEntryOfficer,
         );
     }
 
@@ -49,7 +72,7 @@ class SalesRegistrationPolicy
             return true;
         }
 
-        if ($user->isFieldCollector() || $user->isDataEntryOfficer()) {
+        if ($user->isFieldCollector()) {
             return $registration->sales_rep_id === $user->id;
         }
 
@@ -86,6 +109,27 @@ class SalesRegistrationPolicy
     public function viewOperators(User $user, SalesRegistration $registration): bool
     {
         return $this->createOperator($user, $registration);
+    }
+
+    public function activateOperator(User $user, SalesRegistration $registration, RegistrationOperator $operator): bool
+    {
+        if ($operator->sales_registration_id !== $registration->id) {
+            return false;
+        }
+
+        if ($registration->type !== RegistrationType::Agent) {
+            return false;
+        }
+
+        if ($operator->isActivated()) {
+            return false;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isFieldCollector() && $registration->sales_rep_id === $user->id;
     }
 
     protected function hasSubmittedQueueItem(SalesRegistration $registration): bool

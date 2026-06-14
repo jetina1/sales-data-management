@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Notifications\RecordStatusChanged;
 use App\Notifications\RegistrationReturnedForCorrection;
+use App\Notifications\ShortCodeQuotaLow;
 use App\Notifications\TaskAssigned;
 use Illuminate\Notifications\Notification;
 
@@ -38,5 +39,11 @@ class NotificationService
             $registrationId,
             $reason,
         ));
+    }
+
+    /** @param  array{min:int,max:int,total:int,used:int,available:int,low_quota:bool,threshold:int,range_label:string}  $quota */
+    public function notifyShortCodeQuotaLow(User $admin, int $available, array $quota): void
+    {
+        $admin->notify(new ShortCodeQuotaLow($available, $quota));
     }
 }

@@ -37,6 +37,8 @@
     @endif
 </div>
 
+@include('entry-queue._short-code-quota', ['shortCodeQuota' => $shortCodeQuota])
+
 <div class="row g-3" id="distribute-board">
     <div class="col-lg-4">
         <div class="card stat-card h-100">

@@ -34,6 +34,19 @@
             <button type="submit" class="btn btn-primary w-100">Sign In</button>
         </form>
 
+        @if(!empty($demoAccounts))
+        <div class="mt-4 pt-3 border-top">
+            <p class="text-muted small text-center mb-2">Use demo account</p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                @foreach($demoAccounts as $demo)
+                <button type="button" class="btn btn-sm btn-outline-secondary demo-login-btn" data-login="{{ $demo['login'] }}" data-password="{{ $demo['password'] }}">
+                    {{ $demo['label'] }}
+                </button>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
         <div class="text-center mt-3">
             <a href="{{ route('password.request') }}" class="small text-muted">Forgot password?</a>
         </div>
@@ -54,6 +67,14 @@ loginPasswordToggle?.addEventListener('click', () => {
     loginPasswordToggleIcon.classList.toggle('bi-eye-slash', show);
     loginPasswordToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     loginPasswordToggle.setAttribute('title', show ? 'Hide password' : 'Show password');
+});
+
+document.querySelectorAll('.demo-login-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+        document.getElementById('login-identifier').value = button.dataset.login;
+        loginPassword.value = button.dataset.password;
+        document.getElementById('login-form').requestSubmit();
+    });
 });
 </script>
 @endpush

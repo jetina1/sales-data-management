@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\RegistrationType;
 use App\Enums\SalesBusinessType;
 use App\Enums\SalesRegistrationStatus;
+use App\Enums\UserRole;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,8 +19,8 @@ class SalesRegistration extends Model
         'reference_code', 'type', 'registration_date', 'sales_rep_id',
         'sales_name', 'sales_phone_number', 'organization_name', 'phone_number',
         'parent_short_code', 'tin_number', 'trade_licence_number', 'owner_name', 'city',
-        'agent_code', 'agent_name', 'region', 'kebele', 'business_type', 'status',
-        'cbe_short_code', 'return_reason', 'returned_at',
+        'agent_code', 'agent_name', 'region', 'district', 'kebele', 'business_type', 'status',
+        'cbe_short_code', 'return_reason', 'returned_at', 'activated_at',
     ];
 
     protected function casts(): array
@@ -29,12 +31,41 @@ class SalesRegistration extends Model
             'status' => SalesRegistrationStatus::class,
             'registration_date' => 'date',
             'returned_at' => 'datetime',
+            'activated_at' => 'datetime',
         ];
     }
 
     public function salesRep(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sales_rep_id');
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeFromSalesTeamOf(Builder $query, User $manager): Builder
+    {
+        return $query->whereHas('salesRep', function (Builder $salesRepQuery) use ($manager) {
+            $salesRepQuery
+                ->where('role', UserRole::FieldCollector)
+                ->where('region_id', $manager->region_id)
+                ->where('zone_id', $manager->zone_id)
+                ->where('district_id', $manager->district_id);
+        });
+    }
+
+    public function canBeMarkedInvalidByManager(): bool
+    {
+        if ($this->type !== RegistrationType::Agent) {
+            return false;
+        }
+
+        if ($this->isDraft() || $this->isActivated() || $this->isReturnedForCorrection()) {
+            return false;
+        }
+
+        return in_array($this->status, [
+            SalesRegistrationStatus::Submitted,
+            SalesRegistrationStatus::InDataEntry,
+        ], true);
     }
 
     public function documents(): HasMany
@@ -70,6 +101,70 @@ class SalesRegistration extends Model
     public function isReturnedForCorrection(): bool
     {
         return $this->status === SalesRegistrationStatus::ReturnedForCorrection;
+    }
+
+    public function isActivationPending(): bool
+    {
+        return $this->status === SalesRegistrationStatus::ActivationPending;
+    }
+
+    public function isActivated(): bool
+    {
+        return $this->status === SalesRegistrationStatus::Activated;
+    }
+
+    public function isAgentRegistrationComplete(): bool
+    {
+        return $this->type === RegistrationType::Agent
+            && $this->hasOperators()
+            && $this->allOperatorsActivated();
+    }
+
+    public function statusLabel(): string
+    {
+        if ($this->awaitingOperatorSetup()) {
+            return 'Incomplete — No Operator';
+        }
+
+        return $this->status->label();
+    }
+
+    public function statusBadgeClass(): string
+    {
+        if ($this->awaitingOperatorSetup()) {
+            return 'bg-secondary';
+        }
+
+        return $this->status->badgeClass();
+    }
+
+    public function awaitingOperatorSetup(): bool
+    {
+        return $this->type === RegistrationType::Agent
+            && ($this->operators_count ?? $this->operators()->count()) === 0
+            && ! $this->isActivated();
+    }
+
+    public function hasPendingOperators(): bool
+    {
+        if ($this->relationLoaded('operators')) {
+            return $this->operators->contains(fn (RegistrationOperator $operator) => ! $operator->isActivated());
+        }
+
+        return $this->operators()->whereNull('activated_at')->exists();
+    }
+
+    public function allOperatorsActivated(): bool
+    {
+        if (! $this->hasOperators()) {
+            return false;
+        }
+
+        if ($this->relationLoaded('operators')) {
+            return $this->operators->every(fn (RegistrationOperator $operator) => $operator->isActivated());
+        }
+
+        return ! $this->operators()->whereNull('activated_at')->exists();
     }
 
     public function isEditableBySales(): bool

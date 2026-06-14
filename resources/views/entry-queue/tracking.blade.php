@@ -13,6 +13,8 @@
     </div>
 </div>
 
+@include('entry-queue._short-code-quota', ['shortCodeQuota' => $shortCodeQuota])
+
 <div class="row g-3 mb-4">
     @foreach([
         ['label'=>'Total collected','value'=>$s['total_collected'],'color'=>'primary'],

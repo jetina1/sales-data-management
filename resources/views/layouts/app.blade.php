@@ -71,6 +71,34 @@
                     <i class="bi bi-building me-2"></i> My Merchants
                 </a>
             </li>
+            @elseif($user->isSalesManager())
+            {{-- Area sales manager workflow --}}
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
+                    <i class="bi bi-speedometer2 me-2"></i> Dashboard
+                </a>
+            </li>
+            @can('create', App\Models\User::class)
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('employees.sales.*') ? 'active' : '' }}" href="{{ route('employees.sales.create') }}">
+                    <i class="bi bi-person-plus me-2"></i> Register Staff
+                </a>
+            </li>
+            @endcan
+            @can('viewAny', App\Models\User::class)
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('employees.index', 'employees.show', 'employees.edit') ? 'active' : '' }}" href="{{ route('employees.index') }}">
+                    <i class="bi bi-people me-2"></i> Sales Team
+                </a>
+            </li>
+            @endcan
+            @can('viewAny', App\Models\SalesRegistration::class)
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('sales.registrations.*') ? 'active' : '' }}" href="{{ route('sales.registrations.index') }}">
+                    <i class="bi bi-journal-check me-2"></i> Registered Agent
+                </a>
+            </li>
+            @endcan
             @elseif($user->isDataEntryOfficer())
             {{-- Data entry workflow --}}
             <li class="nav-item">
@@ -204,7 +232,7 @@
                 <button class="btn btn-sm btn-outline-secondary d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')">
                     <i class="bi bi-list"></i>
                 </button>
-                @unless($user->isFieldCollector() || $user->isDataEntryOfficer())
+                @unless($user->isFieldCollector() || $user->isDataEntryOfficer() || $user->isSalesManager())
                 <form action="{{ route('search') }}" class="d-none d-md-flex">
                     <div class="input-group input-group-sm" style="width:280px">
                         <input type="text" name="q" class="form-control" placeholder="Global search..." value="{{ request('q') }}">
@@ -242,6 +270,18 @@
         <div class="p-4">
             @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            @endif
+            @if(session('warning'))
+            <div class="alert alert-warning alert-dismissible fade show">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('warning') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            @endif
+            @if($shortCodeQuotaWarning ?? null)
+            <div class="alert alert-warning alert-dismissible fade show py-2">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ $shortCodeQuotaWarning }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
             @endif
             @if(session('error'))
             <div class="alert alert-danger alert-dismissible fade show">{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>

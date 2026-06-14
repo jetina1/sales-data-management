@@ -17,7 +17,13 @@ use InvalidArgumentException;
 
 class DataEntryQueueService
 {
-    public function __construct(protected NotificationService $notificationService) {}
+    /** @var array{min:int,max:int,total:int,used:int,available:int,low_quota:bool,threshold:int,range_label:string}|null */
+    protected ?array $lastQuotaWarning = null;
+
+    public function __construct(
+        protected NotificationService $notificationService,
+        protected AgentShortCodeService $shortCodeService,
+    ) {}
     public function generateReferenceCode(): string
     {
         $year = now()->format('Y');
@@ -77,8 +83,9 @@ class DataEntryQueueService
                 $this->assertCanSubmit($item, $user);
                 $shortCode = trim((string) ($meta['external_reference'] ?? ''));
                 if ($shortCode === '') {
-                    throw new InvalidArgumentException('Agent short code is required when marking submitted.');
+                    throw new InvalidArgumentException('Operator ID is required when marking submitted.');
                 }
+                $availableBefore = $this->shortCodeService->availableCount($item->sales_registration_id);
                 $item->update([
                     'status' => DataEntryQueueStatus::Submitted,
                     'external_reference' => $shortCode,
@@ -86,6 +93,13 @@ class DataEntryQueueService
                     'submitted_at' => now(),
                 ]);
                 $this->syncRegistrationAfterSubmit($item, $shortCode);
+                $this->shortCodeService->notifyAdminsIfQuotaCrossedLowThreshold(
+                    $availableBefore,
+                    $this->notificationService,
+                );
+                if ($this->shortCodeService->isLowQuota()) {
+                    $this->lastQuotaWarning = $this->shortCodeService->quotaSummary();
+                }
             } elseif ($status === DataEntryQueueStatus::Invalid) {
                 $this->assertCanMarkInvalid($item, $user);
                 $reason = trim((string) ($meta['invalid_reason'] ?? ''));
@@ -147,7 +161,32 @@ class DataEntryQueueService
                 ->where('status', DataEntryQueueStatus::Submitted)
                 ->where('submitted_at', '>=', now()->startOfWeek())
                 ->count(),
+            'short_code_quota' => $this->shortCodeService->quotaSummary(),
         ];
+    }
+
+    /** @return array{min:int,max:int,total:int,used:int,available:int,low_quota:bool,threshold:int,range_label:string} */
+    public function shortCodeQuotaSummary(): array
+    {
+        return $this->shortCodeService->quotaSummary();
+    }
+
+    public function shortCodeLowQuotaWarningMessage(): ?string
+    {
+        if (! $this->shortCodeService->isLowQuota()) {
+            return null;
+        }
+
+        return $this->shortCodeService->lowQuotaWarningMessage();
+    }
+
+    /** @return array{min:int,max:int,total:int,used:int,available:int,low_quota:bool,threshold:int,range_label:string}|null */
+    public function consumeQuotaWarning(): ?array
+    {
+        $warning = $this->lastQuotaWarning;
+        $this->lastQuotaWarning = null;
+
+        return $warning;
     }
 
     /**

@@ -33,6 +33,20 @@
             <button type="submit" class="btn btn-primary w-100">Sign In</button>
         </form>
 
+        <?php if(!empty($demoAccounts)): ?>
+        <div class="mt-4 pt-3 border-top">
+            <p class="text-muted small text-center mb-2">Use demo account</p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                <?php $__currentLoopData = $demoAccounts; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $demo): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                <button type="button" class="btn btn-sm btn-outline-secondary demo-login-btn" data-login="<?php echo e($demo['login']); ?>" data-password="<?php echo e($demo['password']); ?>">
+                    <?php echo e($demo['label']); ?>
+
+                </button>
+                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <div class="text-center mt-3">
             <a href="<?php echo e(route('password.request')); ?>" class="small text-muted">Forgot password?</a>
         </div>
@@ -53,6 +67,14 @@ loginPasswordToggle?.addEventListener('click', () => {
     loginPasswordToggleIcon.classList.toggle('bi-eye-slash', show);
     loginPasswordToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
     loginPasswordToggle.setAttribute('title', show ? 'Hide password' : 'Show password');
+});
+
+document.querySelectorAll('.demo-login-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+        document.getElementById('login-identifier').value = button.dataset.login;
+        loginPassword.value = button.dataset.password;
+        document.getElementById('login-form').requestSubmit();
+    });
 });
 </script>
 <?php $__env->stopPush(); ?>

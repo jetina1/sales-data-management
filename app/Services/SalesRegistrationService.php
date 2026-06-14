@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Enums\DataEntryQueueStatus;
 use App\Enums\RegistrationType;
 use App\Enums\SalesRegistrationStatus;
+use App\Enums\UserRole;
 use App\Models\DataEntryQueueItem;
+use App\Models\RegistrationOperator;
 use App\Models\SalesRegistration;
 use App\Models\SalesRegistrationDocument;
 use App\Models\User;
@@ -28,7 +30,10 @@ class SalesRegistrationService
         ],
     ];
 
-    public function __construct(protected DataEntryQueueService $queueService) {}
+    public function __construct(
+        protected DataEntryQueueService $queueService,
+        protected NotificationService $notificationService,
+    ) {}
 
     public function generateReferenceCode(RegistrationType $type): string
     {
@@ -108,6 +113,7 @@ class SalesRegistrationService
                 'agent_code' => $data['agent_code'] ?? null,
                 'agent_name' => $data['agent_name'] ?? null,
                 'region' => $data['region'] ?? null,
+                'district' => $data['district'] ?? null,
                 'kebele' => $data['kebele'] ?? null,
                 'business_type' => $data['business_type'] ?? null,
                 'status' => SalesRegistrationStatus::Submitted,
@@ -170,6 +176,7 @@ class SalesRegistrationService
                 'agent_code' => $data['agent_code'] ?? null,
                 'agent_name' => $data['agent_name'] ?? null,
                 'region' => $data['region'] ?? null,
+                'district' => $data['district'] ?? null,
                 'kebele' => $data['kebele'] ?? null,
                 'business_type' => $data['business_type'] ?? null,
                 'status' => SalesRegistrationStatus::Submitted,
@@ -216,6 +223,7 @@ class SalesRegistrationService
             'organization_name' => trim((string) ($data['organization_name'] ?? '')) ?: 'Untitled Draft',
             'phone_number' => trim((string) ($data['phone_number'] ?? '')) ?: '',
             'region' => $data['region'] ?? null,
+            'district' => $data['district'] ?? null,
             'trade_licence_number' => $data['trade_licence_number'] ?? null,
             'status' => SalesRegistrationStatus::Draft,
         ];
@@ -225,6 +233,7 @@ class SalesRegistrationService
             $attributes['tin_number'] = $data['tin_number'] ?? null;
             $attributes['owner_name'] = $data['owner_name'] ?? null;
             $attributes['city'] = $data['city'] ?? null;
+            $attributes['district'] = $data['district'] ?? null;
         } else {
             $attributes['agent_code'] = $data['agent_code'] ?? null;
             $attributes['agent_name'] = $data['agent_name'] ?? null;
@@ -336,6 +345,105 @@ class SalesRegistrationService
             'invalidated_at' => null,
             'invalidated_by' => null,
             'sales_notified_at' => null,
+        ]);
+    }
+
+    public function activateOperator(
+        SalesRegistration $registration,
+        RegistrationOperator $operator,
+        User $user,
+    ): RegistrationOperator {
+        abort_unless($operator->sales_registration_id === $registration->id, 404);
+        abort_unless($registration->type === RegistrationType::Agent, 422, 'Only agent registrations have operators to activate.');
+        abort_unless(! $operator->isActivated(), 422, 'This operator is already activated.');
+
+        $operator->update([
+            'activated_at' => now(),
+            'activated_by' => $user->id,
+        ]);
+
+        $this->syncAgentActivationStatus($registration->fresh(['operators']));
+
+        return $operator->fresh(['activator']);
+    }
+
+    public function markInvalidByManager(SalesRegistration $registration, User $manager, string $reason): SalesRegistration
+    {
+        abort_unless($manager->isSalesManager(), 403);
+        abort_unless($registration->canBeMarkedInvalidByManager(), 422, 'This registration cannot be marked invalid.');
+
+        $registration->loadMissing('salesRep', 'queueItem');
+        abort_unless(
+            $registration->salesRep && $manager->managesSalesRep($registration->salesRep),
+            403,
+            'You can only review registrations from your sales team.',
+        );
+
+        $reason = trim($reason);
+        abort_if($reason === '', 422, 'A reason is required when marking invalid.');
+
+        return DB::transaction(function () use ($registration, $manager, $reason) {
+            $registration->update([
+                'status' => SalesRegistrationStatus::ReturnedForCorrection,
+                'return_reason' => $reason,
+                'returned_at' => now(),
+            ]);
+
+            $item = $registration->queueItem;
+            if ($item && $item->status !== DataEntryQueueStatus::Invalid) {
+                $item->update([
+                    'status' => DataEntryQueueStatus::Invalid,
+                    'invalid_reason' => $reason,
+                    'invalidated_at' => now(),
+                    'invalidated_by' => $manager->id,
+                    'sales_notified_at' => now(),
+                ]);
+            }
+
+            $salesRep = $registration->salesRep;
+            if ($salesRep) {
+                $this->notificationService->notifyRegistrationReturned(
+                    $salesRep,
+                    $registration->reference_code,
+                    $registration->organization_name,
+                    $registration->id,
+                    $reason,
+                );
+            }
+
+            return $registration->fresh(['salesRep', 'queueItem']);
+        });
+    }
+
+    public function syncAgentActivationStatus(SalesRegistration $registration): void
+    {
+        if ($registration->type !== RegistrationType::Agent) {
+            return;
+        }
+
+        if (! $registration->hasOperators()) {
+            if ($registration->status === SalesRegistrationStatus::ActivationPending) {
+                $registration->update([
+                    'status' => SalesRegistrationStatus::Completed,
+                    'activated_at' => null,
+                ]);
+            }
+
+            return;
+        }
+
+        if ($registration->allOperatorsActivated()) {
+            $registration->update([
+                'status' => SalesRegistrationStatus::Activated,
+                'activated_at' => $registration->activated_at ?? now(),
+            ]);
+
+            return;
+        }
+
+        $registration->update([
+            'status' => SalesRegistrationStatus::ActivationPending,
+            'activated_at' => null,
         ]);
     }
 }

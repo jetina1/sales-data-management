@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\DataEntryQueueItem;
+use App\Services\AgentShortCodeService;
 use App\Services\DataEntryQueueService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
@@ -23,12 +24,23 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.app', function ($view) {
             $user = Auth::user();
             $unassignedQueueCount = 0;
+            $shortCodeQuotaWarning = null;
 
             if ($user?->can('distribute', DataEntryQueueItem::class)) {
                 $unassignedQueueCount = app(DataEntryQueueService::class)->unassignedCount();
             }
 
-            $view->with('unassignedQueueCount', $unassignedQueueCount);
+            if ($user && ! $user->isFieldCollector()) {
+                $shortCodeService = app(AgentShortCodeService::class);
+                if ($shortCodeService->isLowQuota() && ! request()->routeIs('entry-queue.*')) {
+                    $shortCodeQuotaWarning = $shortCodeService->lowQuotaWarningMessage();
+                }
+            }
+
+            $view->with([
+                'unassignedQueueCount' => $unassignedQueueCount,
+                'shortCodeQuotaWarning' => $shortCodeQuotaWarning,
+            ]);
         });
     }
 }

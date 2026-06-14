@@ -18,6 +18,21 @@
       — you cannot view or work on documents assigned to other officers.
     </div>
 
+    <div
+      v-if="shortCodeQuota"
+      class="alert py-2 mb-3"
+      :class="shortCodeQuota.low_quota ? 'alert-warning' : 'alert-light border'"
+    >
+      <i v-if="shortCodeQuota.low_quota" class="bi bi-exclamation-triangle-fill me-2"></i>
+      <strong>{{ shortCodeQuota.low_quota ? 'CBE short code quota warning:' : 'CBE short code quota:' }}</strong>
+      {{ shortCodeQuota.available }} of {{ shortCodeQuota.total }} available
+      (range {{ shortCodeQuota.range_label }})
+      <span v-if="shortCodeQuota.low_quota" class="ms-2 fw-semibold">
+        Fewer than {{ shortCodeQuota.threshold }} codes left — request a new quota from CBE.
+      </span>
+    </div>
+
+    <div v-if="submitWarning" class="alert alert-warning">{{ submitWarning }}</div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
     <div class="row g-3 mb-4">
@@ -267,19 +282,23 @@
         </div>
         <div class="modal-body">
           <p class="small text-muted">{{ submitItem.title }}</p>
+          <div v-if="shortCodeQuota?.low_quota" class="alert alert-warning py-2 small mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            Only {{ shortCodeQuota.available }} short codes left. Request a new quota from CBE if needed.
+          </div>
           <div class="mb-3">
-            <label class="form-label">Agent short code *</label>
+            <label class="form-label">Operator ID *</label>
             <input
               v-model="submitForm.external_reference"
               class="form-control"
+              :class="{ 'is-invalid': submitFieldError }"
               required
               placeholder="e.g. 405900"
             />
+            <div v-if="submitFieldError" class="invalid-feedback d-block">{{ submitFieldError }}</div>
             <div class="form-text">
-              Enter the short code used when registering this agent on the CBE form.
-              <span v-if="submitSuggestedShortCode">
-                Pre-filled from registration: <strong>{{ submitSuggestedShortCode }}</strong>
-              </span>
+              Enter the unique operator ID assigned on the CBE form
+              <span v-if="shortCodeQuota">(range {{ shortCodeQuota.range_label }})</span>.
             </div>
           </div>
           <div class="mb-0">
@@ -337,7 +356,9 @@ const formItem = ref(null)
 const formFields = ref([])
 const formDocuments = ref([])
 const formLoading = ref(false)
-const submitSuggestedShortCode = ref('')
+const submitFieldError = ref('')
+const submitWarning = ref('')
+const shortCodeQuota = ref(null)
 const invalidItem = ref(null)
 const invalidReason = ref('')
 const canAct = computed(() => auth.isDataEntry)
@@ -376,6 +397,7 @@ async function loadBoard() {
       submitted: cols.submitted?.data ?? cols.submitted ?? [],
     }
     stats.value = data.stats || stats.value
+    shortCodeQuota.value = data.short_code_quota || null
   } catch (e) {
     error.value = e.response?.data?.message || 'Failed to load workbench.'
   } finally {
@@ -461,12 +483,10 @@ function registrationShortCode(item) {
 
 function openSubmitModal(item) {
   submitItem.value = item
-  const suggested = item.suggested_agent_short_code
-    || item.registration_short_code
-    || registrationShortCode(item)
-  submitSuggestedShortCode.value = suggested || ''
+  submitFieldError.value = ''
+  submitWarning.value = ''
   submitForm.value = {
-    external_reference: item.external_reference || suggested || '',
+    external_reference: item.external_reference || '',
     notes: item.notes || '',
   }
 }
@@ -508,21 +528,28 @@ async function copyAllFields() {
 
 async function confirmSubmit() {
   if (!submitForm.value.external_reference?.trim()) {
-    error.value = 'Agent short code is required when marking submitted.'
+    submitFieldError.value = 'Operator ID is required when marking submitted.'
     return
   }
   acting.value = submitItem.value.id
+  submitFieldError.value = ''
+  submitWarning.value = ''
   error.value = ''
   try {
-    await api.post(`/entry-queue/${submitItem.value.id}/status`, {
+    const { data } = await api.post(`/entry-queue/${submitItem.value.id}/status`, {
       status: 'submitted',
       external_reference: submitForm.value.external_reference.trim(),
       notes: submitForm.value.notes,
     })
+    if (data.warning) {
+      submitWarning.value = data.warning
+    }
     submitItem.value = null
     await loadBoard()
   } catch (e) {
-    error.value = e.response?.data?.message || 'Could not mark as submitted.'
+    submitFieldError.value = e.response?.data?.errors?.external_reference?.[0]
+      || e.response?.data?.message
+      || 'Could not mark as submitted.'
   } finally {
     acting.value = null
   }

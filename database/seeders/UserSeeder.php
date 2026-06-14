@@ -61,6 +61,7 @@ class UserSeeder extends Seeder
 
         $demoUsers = [
             ['name' => 'Regional Supervisor', 'username' => 'SUPERVISOR', 'email' => 'supervisor@fdcms.local', 'role' => UserRole::Supervisor],
+            ['name' => 'Area Sales Manager', 'username' => 'SALESMGR', 'email' => 'salesmgr@fdcms.local', 'role' => UserRole::SalesManager],
             ['name' => 'Field Collector One', 'username' => 'COLLECTOR1', 'email' => 'collector1@fdcms.local', 'role' => UserRole::FieldCollector],
             ['name' => 'Field Collector Two', 'username' => 'COLLECTOR2', 'email' => 'collector2@fdcms.local', 'role' => UserRole::FieldCollector],
             ['name' => 'Data Entry Officer One', 'username' => 'DATAENTRY1', 'email' => 'dataentry1@fdcms.local', 'role' => UserRole::DataEntryOfficer],

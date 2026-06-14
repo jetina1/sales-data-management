@@ -71,6 +71,34 @@
                     <i class="bi bi-building me-2"></i> My Merchants
                 </a>
             </li>
+            <?php elseif($user->isSalesManager()): ?>
+            
+            <li class="nav-item">
+                <a class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active' : ''); ?>" href="<?php echo e(route('dashboard')); ?>">
+                    <i class="bi bi-speedometer2 me-2"></i> Dashboard
+                </a>
+            </li>
+            <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('create', App\Models\User::class)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?php echo e(request()->routeIs('employees.sales.*') ? 'active' : ''); ?>" href="<?php echo e(route('employees.sales.create')); ?>">
+                    <i class="bi bi-person-plus me-2"></i> Register Staff
+                </a>
+            </li>
+            <?php endif; ?>
+            <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('viewAny', App\Models\User::class)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?php echo e(request()->routeIs('employees.index', 'employees.show', 'employees.edit') ? 'active' : ''); ?>" href="<?php echo e(route('employees.index')); ?>">
+                    <i class="bi bi-people me-2"></i> Sales Team
+                </a>
+            </li>
+            <?php endif; ?>
+            <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('viewAny', App\Models\SalesRegistration::class)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?php echo e(request()->routeIs('sales.registrations.*') ? 'active' : ''); ?>" href="<?php echo e(route('sales.registrations.index')); ?>">
+                    <i class="bi bi-journal-check me-2"></i> Registered Agent
+                </a>
+            </li>
+            <?php endif; ?>
             <?php elseif($user->isDataEntryOfficer()): ?>
             
             <li class="nav-item">
@@ -204,7 +232,7 @@
                 <button class="btn btn-sm btn-outline-secondary d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')">
                     <i class="bi bi-list"></i>
                 </button>
-                <?php if (! ($user->isFieldCollector() || $user->isDataEntryOfficer())): ?>
+                <?php if (! ($user->isFieldCollector() || $user->isDataEntryOfficer() || $user->isSalesManager())): ?>
                 <form action="<?php echo e(route('search')); ?>" class="d-none d-md-flex">
                     <div class="input-group input-group-sm" style="width:280px">
                         <input type="text" name="q" class="form-control" placeholder="Global search..." value="<?php echo e(request('q')); ?>">
@@ -244,6 +272,20 @@
         <div class="p-4">
             <?php if(session('success')): ?>
             <div class="alert alert-success alert-dismissible fade show"><?php echo e(session('success')); ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <?php endif; ?>
+            <?php if(session('warning')): ?>
+            <div class="alert alert-warning alert-dismissible fade show">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><?php echo e(session('warning')); ?>
+
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <?php endif; ?>
+            <?php if($shortCodeQuotaWarning ?? null): ?>
+            <div class="alert alert-warning alert-dismissible fade show py-2">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><?php echo e($shortCodeQuotaWarning); ?>
+
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
             <?php endif; ?>
             <?php if(session('error')): ?>
             <div class="alert alert-danger alert-dismissible fade show"><?php echo e(session('error')); ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>

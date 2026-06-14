@@ -4,12 +4,20 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="mb-1">Employees</h4>
-        <p class="text-muted small mb-0">All staff — sales, data entry, supervisors, and admins.</p>
+        <p class="text-muted small mb-0">
+            @if(auth()->user()->isSalesManager())
+                Manage your sales team — register new sales staff and update their details.
+            @else
+                All staff — sales, data entry, supervisors, and admins.
+            @endif
+        </p>
     </div>
     @can('create', App\Models\User::class)
     <div class="d-flex gap-2">
         <a href="{{ route('employees.sales.create') }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Register Staff</a>
+        @if(auth()->user()->isAdmin())
         <a href="{{ route('employees.create') }}" class="btn btn-outline-primary"><i class="bi bi-plus-lg"></i> Add Employee</a>
+        @endif
     </div>
     @endcan
 </div>

@@ -27,20 +27,28 @@ class EmployeeController extends Controller
 
     public function index(Request $request): View
     {
-        $employees = $this->repository->paginate(15, $request->only([
-            'search', 'role', 'employee_status', 'region_id', 'zone_id', 'district_id', 'parent_short_code',
-        ]));
+        $filters = $request->all();
+
+        if (auth()->user()->isSalesManager()) {
+            $filters['role'] = UserRole::FieldCollector->value;
+        }
+
+        $employees = $this->repository->paginate(15, $filters);
 
         return view('employees.index', [
             'employees' => $employees,
-            'roles' => UserRole::options(),
+            'roles' => auth()->user()->isSalesManager()
+                ? [UserRole::FieldCollector->value => UserRole::FieldCollector->label()]
+                : UserRole::options(),
             'regions' => $this->geography->allRegions(),
-            'filters' => $request->all(),
+            'filters' => $filters,
         ]);
     }
 
     public function create(): View
     {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
         return view('employees.create', [
             'roles' => UserRole::options(),
             'regions' => $this->geography->allRegions(),
@@ -49,6 +57,8 @@ class EmployeeController extends Controller
 
     public function store(StoreEmployeeRequest $request): RedirectResponse
     {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
         $this->service->create($request->validated());
 
         return redirect()->route('employees.index')->with('success', 'Employee created successfully.');
@@ -66,7 +76,9 @@ class EmployeeController extends Controller
     {
         return view('employees.edit', [
             'employee' => $employee,
-            'roles' => UserRole::options(),
+            'roles' => auth()->user()->isSalesManager()
+                ? [UserRole::FieldCollector->value => UserRole::FieldCollector->label()]
+                : UserRole::options(),
             'regions' => $this->geography->allRegions(),
         ]);
     }

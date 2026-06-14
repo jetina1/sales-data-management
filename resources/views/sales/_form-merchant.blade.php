@@ -6,7 +6,7 @@
     @include('sales._field-sales-rep')
     <div class="col-md-6">
         <label class="form-label">Agent Short Code *</label>
-        <input type="text" name="agent_code" class="form-control" value="{{ $field('agent_code', $shortCode) }}" required placeholder="405900">
+        <input type="text" name="agent_code" class="form-control" value="{{ $field('agent_code', $shortCode) }}" required placeholder="{{ $shortCode }}">
     </div>
     <div class="col-md-6">
         <label class="form-label">Agent Name <span class="text-muted">(optional)</span></label>

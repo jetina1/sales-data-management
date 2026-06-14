@@ -60,6 +60,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::delete('registrations/{registration}', [SalesRegistrationController::class, 'destroy'])->name('sales.registrations.destroy');
     Route::get('registrations', [SalesRegistrationController::class, 'index'])->name('sales.registrations.index');
     Route::get('registrations/{registration}', [SalesRegistrationController::class, 'show'])->name('sales.registrations.show');
+    Route::post('registrations/{registration}/mark-invalid', [SalesRegistrationController::class, 'markInvalid'])->name('sales.registrations.mark-invalid');
+    Route::post('registrations/{registration}/operators/{operator}/activate', [SalesRegistrationController::class, 'activateOperator'])->name('sales.registrations.operators.activate');
     Route::get('registrations/{registration}/documents/{document}', [SalesRegistrationController::class, 'downloadDocument'])->name('sales.registrations.document');
 
     Route::get('merchants', [MerchantController::class, 'index'])->name('merchants.index');

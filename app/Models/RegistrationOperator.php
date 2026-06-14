@@ -18,6 +18,8 @@ class RegistrationOperator extends Model
         'age',
         'sex',
         'created_by',
+        'activated_at',
+        'activated_by',
     ];
 
     protected function casts(): array
@@ -25,7 +27,13 @@ class RegistrationOperator extends Model
         return [
             'sex' => Sex::class,
             'age' => 'integer',
+            'activated_at' => 'datetime',
         ];
+    }
+
+    public function activator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'activated_by');
     }
 
     public function salesRegistration(): BelongsTo
@@ -41,5 +49,10 @@ class RegistrationOperator extends Model
     public function fullName(): string
     {
         return trim("{$this->first_name} {$this->last_name}");
+    }
+
+    public function isActivated(): bool
+    {
+        return $this->activated_at !== null;
     }
 }

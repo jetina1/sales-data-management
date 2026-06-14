@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\RegistrationType;
 use App\Enums\SalesBusinessType;
 use App\Enums\SalesRegistrationStatus;
+use App\Http\Requests\Sales\MarkSalesRegistrationInvalidRequest;
 use App\Http\Requests\Sales\SaveSalesRegistrationDraftRequest;
 use App\Http\Requests\Sales\StoreAgentRegistrationRequest;
 use App\Http\Requests\Sales\StoreMerchantRegistrationRequest;
+use App\Models\RegistrationOperator;
 use App\Models\SalesRegistration;
 use App\Models\SalesRegistrationDocument;
 use App\Services\SalesRegistrationService;
@@ -165,14 +167,20 @@ class SalesRegistrationController extends Controller
         $query = SalesRegistration::query()
             ->where('status', '!=', SalesRegistrationStatus::Draft)
             ->with('salesRep')
+            ->withCount('operators')
             ->latest();
 
         if ($request->user()->isFieldCollector()) {
             $query->where('sales_rep_id', $request->user()->id);
+        } elseif ($request->user()->isSalesManager()) {
+            $query
+                ->where('type', RegistrationType::Agent)
+                ->fromSalesTeamOf($request->user());
         }
 
         return view('sales.index', [
             'registrations' => $query->paginate(20),
+            'isTeamView' => $request->user()->isSalesManager(),
         ]);
     }
 
@@ -180,9 +188,37 @@ class SalesRegistrationController extends Controller
     {
         $this->authorize('view', $registration);
 
-        $registration->load(['documents', 'salesRep', 'queueItem']);
+        $registration->load(['documents', 'salesRep', 'queueItem', 'operators']);
 
         return view('sales.show', compact('registration'));
+    }
+
+    public function activateOperator(SalesRegistration $registration, RegistrationOperator $operator): RedirectResponse
+    {
+        $this->authorize('activateOperator', [$registration, $operator]);
+
+        $this->service->activateOperator($registration, $operator, auth()->user());
+
+        return redirect()
+            ->route('sales.registrations.show', $registration)
+            ->with('success', "Operator {$operator->fullName()} activated for this agent.");
+    }
+
+    public function markInvalid(
+        MarkSalesRegistrationInvalidRequest $request,
+        SalesRegistration $registration,
+    ): RedirectResponse {
+        $this->authorize('markInvalid', $registration);
+
+        $this->service->markInvalidByManager(
+            $registration,
+            $request->user(),
+            $request->validated('invalid_reason'),
+        );
+
+        return redirect()
+            ->route('sales.registrations.index')
+            ->with('success', "{$registration->reference_code} marked invalid. The sales rep has been notified to fix and resubmit.");
     }
 
     public function downloadDocument(SalesRegistration $registration, SalesRegistrationDocument $document): StreamedResponse
@@ -203,9 +239,10 @@ class SalesRegistrationController extends Controller
             'draft' => $draft,
             'salesName' => $old('sales_name', $user->name),
             'salesPhone' => $old('sales_phone_number', $user->phone ?? ''),
-            'shortCode' => config('fdcms.subagent_short_code', '405900'),
+            'shortCode' => config('fdcms.subagent_short_code'),
             'today' => now()->format('Y-m-d'),
             'regions' => config('fdcms.regions', []),
+            'districts' => config('fdcms.agent_districts', []),
             'businessTypes' => SalesBusinessType::options(),
             'activePanel' => old(
                 'form_panel',

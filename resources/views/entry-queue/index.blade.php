@@ -34,6 +34,8 @@
     </div>
 </div>
 
+@include('entry-queue._short-code-quota', ['shortCodeQuota' => $shortCodeQuota])
+
 <div class="row g-3 mb-4">
     @foreach([
         ['label'=>'To Do','value'=>$stats['todo'],'color'=>'secondary'],
@@ -160,7 +162,7 @@
 </div>
 
 @foreach($doing as $item)
-@include('entry-queue._submit-modal', ['item' => $item])
+@include('entry-queue._submit-modal', ['item' => $item, 'shortCodeQuota' => $shortCodeQuota])
 @include('entry-queue._invalid-modal', ['item' => $item])
 @endforeach
 @endsection

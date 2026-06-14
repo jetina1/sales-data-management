@@ -88,6 +88,11 @@ class User extends Authenticatable
         return $this->role === UserRole::Supervisor;
     }
 
+    public function isSalesManager(): bool
+    {
+        return $this->role === UserRole::SalesManager;
+    }
+
     public function isFieldCollector(): bool
     {
         return $this->role === UserRole::FieldCollector;
@@ -106,6 +111,17 @@ class User extends Authenticatable
     public function hasRole(UserRole ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    public function managesSalesRep(User $salesRep): bool
+    {
+        if (! $this->isSalesManager() || ! $salesRep->isFieldCollector()) {
+            return false;
+        }
+
+        return $this->region_id === $salesRep->region_id
+            && $this->zone_id === $salesRep->zone_id
+            && $this->district_id === $salesRep->district_id;
     }
 
     public static function normalizeUsername(?string $username): ?string

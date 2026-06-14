@@ -15,22 +15,65 @@ class StoreStaffUserRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $allowedRoles = $this->user()->isAdmin()
+            ? [
+                UserRole::FieldCollector->value,
+                UserRole::DataEntryOfficer->value,
+                UserRole::Admin->value,
+            ]
+            : [UserRole::FieldCollector->value];
+
+        $geographyRules = $this->user()->isSalesManager()
+            ? [
+                'region_id' => ['required', 'exists:regions,id'],
+                'zone_id' => ['required', 'exists:zones,id'],
+                'district_id' => ['required', 'exists:districts,id'],
+            ]
+            : [
+                'region_id' => ['nullable', 'exists:regions,id'],
+                'zone_id' => ['nullable', 'exists:zones,id'],
+                'district_id' => ['nullable', 'exists:districts,id'],
+            ];
+
+        return array_merge([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'string', 'max:20'],
-            'role' => [
-                'required',
-                Rule::in([
-                    UserRole::FieldCollector->value,
-                    UserRole::DataEntryOfficer->value,
-                    UserRole::Admin->value,
-                ]),
-            ],
+            'role' => ['required', Rule::in($allowedRoles)],
             'contract' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-            'region_id' => ['nullable', 'exists:regions,id'],
-            'zone_id' => ['nullable', 'exists:zones,id'],
-            'district_id' => ['nullable', 'exists:districts,id'],
-        ];
+        ], $geographyRules);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (! $this->user()->isSalesManager()) {
+            return;
+        }
+
+        $manager = $this->user();
+
+        $this->merge([
+            'region_id' => $manager->region_id,
+            'zone_id' => $manager->zone_id,
+            'district_id' => $manager->district_id,
+        ]);
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if (! $this->user()->isSalesManager()) {
+                return;
+            }
+
+            $manager = $this->user();
+
+            if (! $manager->region_id || ! $manager->zone_id || ! $manager->district_id) {
+                $validator->errors()->add(
+                    'region_id',
+                    'Your account has no assigned region, zone, or area. Contact an administrator before registering sales staff.',
+                );
+            }
+        });
     }
 }

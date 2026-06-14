@@ -6,7 +6,7 @@
     @include('sales._field-sales-rep')
     <div class="col-md-6">
         <label class="form-label">Parent Short Code *</label>
-        <input type="text" name="parent_short_code" class="form-control" value="{{ $field('parent_short_code', $shortCode) }}" required placeholder="405900">
+        <input type="text" name="parent_short_code" class="form-control" value="{{ $field('parent_short_code', $shortCode) }}" required placeholder="{{ $shortCode }}">
     </div>
     <div class="col-md-6">
         <label class="form-label">TIN Number *</label>
@@ -25,9 +25,10 @@
         <input type="text" name="owner_name" class="form-control" value="{{ $field('owner_name') }}" required>
     </div>
     @include('sales._field-region')
+    @include('sales._field-district')
     <div class="col-md-6">
-        <label class="form-label">City *</label>
-        <input type="text" name="city" class="form-control" value="{{ $field('city') }}" required placeholder="e.g. Addis Ababa">
+        <label class="form-label">Street *</label>
+        <input type="text" name="city" class="form-control" value="{{ $field('city') }}" required placeholder="jimma, neqemt">
     </div>
     <div class="col-md-6">
         <label class="form-label">Phone Number *</label>

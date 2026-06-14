@@ -5,12 +5,13 @@ namespace App\Http\Requests\Sales;
 use App\Enums\RegistrationType;
 use App\Enums\SalesBusinessType;
 use App\Http\Requests\Sales\Concerns\MergesSalesRepIdentity;
+use App\Http\Requests\Sales\Concerns\ValidatesUniqueAgentTinNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class SaveSalesRegistrationDraftRequest extends FormRequest
 {
-    use MergesSalesRepIdentity;
+    use MergesSalesRepIdentity, ValidatesUniqueAgentTinNumber;
     public function authorize(): bool
     {
         $registration = $this->route('registration');
@@ -48,9 +49,10 @@ class SaveSalesRegistrationDraftRequest extends FormRequest
         if ($type === RegistrationType::Agent) {
             $rules = array_merge($rules, [
                 'parent_short_code' => ['nullable', 'string', 'max:50'],
-                'tin_number' => ['nullable', 'string', 'max:50'],
+                'tin_number' => array_merge(['nullable'], $this->uniqueAgentTinNumberRules()),
                 'owner_name' => ['nullable', 'string', 'max:255'],
                 'region' => ['nullable', 'string', Rule::in(config('fdcms.regions', []))],
+                'district' => ['nullable', 'string', Rule::in(config('fdcms.agent_districts', []))],
                 'city' => ['nullable', 'string', 'max:100'],
                 'id_front' => $image,
                 'id_back' => $image,
@@ -74,6 +76,11 @@ class SaveSalesRegistrationDraftRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    public function messages(): array
+    {
+        return $this->uniqueAgentTinNumberMessages();
     }
 
     protected function registrationType(): RegistrationType
