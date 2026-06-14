@@ -1,0 +1,104 @@
+Arcane deployment — arcaneplcs.com
+==================================
+
+Server paths (DirectAdmin username: arcanegx)
+----------------------------------------------
+  App folder:     /home/arcanegx/domains/arcaneplcs.com/minu
+  Document root:  /home/arcanegx/domains/arcaneplcs.com/minu/public
+  Database:       arcanegx_arcane
+  DB user:        arcanegx_arcane
+  Domain:         https://arcaneplcs.com/
+
+Production admin (sole super admin)
+-----------------------------------
+  Username: EYERUSALEMTA
+  Password: Ee192168.  (change after first login)
+
+  All demo users, other seeded admins, and transactional data are removed.
+  Reference lookups (regions, branches, business sectors) are kept.
+
+STEP 1 — Upload files (local machine)
+-------------------------------------
+  From the project root, create the upload tarball:
+
+    bash deploy/prepare-upload.sh
+
+  Upload the generated minu-directadmin-*.tar.gz via DirectAdmin File Manager or SFTP to:
+    /home/arcanegx/domains/arcaneplcs.com/
+
+  Extract so the Laravel app lives at:
+    /home/arcanegx/domains/arcaneplcs.com/minu/
+
+STEP 2 — Upload .env separately
+-------------------------------
+  Copy deploy/.env.production.example to .env on the server.
+  Set DB_PASSWORD and run:
+
+    php artisan key:generate --force
+
+  Or upload your prepared .env to:
+    /home/arcanegx/domains/arcaneplcs.com/minu/.env
+
+STEP 3 — Set document root (DirectAdmin panel)
+----------------------------------------------
+  Domain Setup -> arcaneplcs.com -> Document Root
+
+  Set to:
+    domains/arcaneplcs.com/minu/public
+
+  Save.
+
+  Alternative (if document root cannot be changed):
+    cd /home/arcanegx/domains/arcaneplcs.com
+    mv public_html public_html.bak
+    ln -s minu/public public_html
+
+STEP 4 — Enable SSL (DirectAdmin panel)
+---------------------------------------
+  SSL Certificates -> arcaneplcs.com -> Let's Encrypt -> Save
+
+  After SSL works, uncomment the HTTPS redirect lines in:
+    minu/public/.htaccess
+
+STEP 5 — Run setup on server (SSH or Command Line)
+--------------------------------------------------
+  cd /home/arcanegx/domains/arcaneplcs.com/minu
+  bash deploy/directadmin-setup.sh
+
+  First-time (empty database):
+    RUN_SEEDERS=1 bash deploy/directadmin-setup.sh
+
+  If database already has demo/seeded data to wipe:
+    PREPARE_PRODUCTION=1 bash deploy/directadmin-setup.sh
+
+  Or via phpMyAdmin: import deploy/clean-for-production.sql
+
+  Select PHP 8.2, 8.3, or 8.4 in DirectAdmin -> PHP Settings before running.
+
+STEP 6 — Add cron job (DirectAdmin panel)
+-----------------------------------------
+  Advanced Features -> Cron Jobs -> Add
+
+  Paste from deploy/cron.arcaneplcs.com.example
+
+STEP 7 — Verify
+---------------
+  https://arcaneplcs.com/up
+  https://arcaneplcs.com/login
+
+  Login with EYERUSALEMTA / Ee192168.
+
+TROUBLESHOOTING
+---------------
+  500 error:
+    - Check document root points to /minu/public
+    - Check storage/ and bootstrap/cache are writable
+    - Read storage/logs/laravel.log
+
+  Database error:
+    - Confirm .env DB_* values match DirectAdmin MySQL settings
+    - Do NOT use DirectAdmin Import unless you have a MySQL .sql file
+
+  Composer on server:
+    If vendor/ is missing, run:
+      composer install --no-dev --optimize-autoloader

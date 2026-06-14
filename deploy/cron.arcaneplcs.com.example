@@ -1,0 +1,4 @@
+# DirectAdmin -> Advanced Features -> Cron Jobs
+# Domain: arcaneplcs.com
+
+* * * * * cd /home/arcanegx/domains/arcaneplcs.com/minu && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1

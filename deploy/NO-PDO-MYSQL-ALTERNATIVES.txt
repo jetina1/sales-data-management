@@ -1,0 +1,61 @@
+NO pdo_mysql CHECKBOX — ALTERNATIVES
+=====================================
+
+Your host does not let you enable PHP extensions yourself.
+Try these in order:
+
+
+OPTION 1 — Check what PHP has (2 minutes)
+------------------------------------------
+Upload deploy/check-php.php to public_html/check-php.php
+
+Visit: https://arcaneplcs.com/check-php.php
+
+Look at the output:
+  pdo_mysql YES  -> run setup-once.php again
+  pdo_sqlite YES -> use OPTION 2 below (SQLite, no MySQL needed)
+  both NO        -> use OPTION 3 (contact host)
+
+
+OPTION 2 — SQLite fallback (if pdo_sqlite is YES)
+-------------------------------------------------
+Works without MySQL / pdo_mysql. Good for getting the site online.
+
+1. Keep minu/ and public_html/ as already set up
+2. Upload deploy/setup-sqlite.php to public_html/setup-sqlite.php
+3. Visit: https://arcaneplcs.com/setup-sqlite.php?token=ArcaneSetup2026
+4. Delete setup-sqlite.php after SUCCESS
+
+Data is stored in: minu/database/database.sqlite
+(Not in phpMyAdmin — that is only for MySQL.)
+
+
+OPTION 3 — Ask Yegara Host (best for production MySQL)
+------------------------------------------------------
+Open a support ticket. Copy/paste:
+
+  Domain: arcaneplcs.com
+  PHP version: 8.2
+  Please enable PHP extension: pdo_mysql (and mysqli)
+  Required for Laravel MySQL database connection.
+  I do not have extension checkboxes in DirectAdmin.
+
+After they enable it, run:
+  https://arcaneplcs.com/setup-once.php?token=ArcaneSetup2026
+
+
+OPTION 4 — Try .user.ini (sometimes works)
+------------------------------------------
+Create a file public_html/.user.ini with one line:
+
+  extension=pdo_mysql
+
+Save, wait 5 minutes, run check-php.php again.
+(Often does NOT work on shared hosting — worth one try.)
+
+
+RECOMMENDED PATH
+----------------
+1. check-php.php
+2. If pdo_sqlite YES -> setup-sqlite.php (site works today)
+3. Also ticket host for pdo_mysql (switch back to MySQL later)

@@ -10,9 +10,11 @@ use Illuminate\Support\Facades\Schema;
 
 class ResetDatabaseKeepAdmins extends Command
 {
-    protected $signature = 'db:reset-keep-admins';
+    protected $signature = 'db:reset-keep-admins
+                            {--super-admin= : Keep only this admin username (e.g. EYERUSALEMTA)}
+                            {--force : Skip confirmation}';
 
-    protected $description = 'Remove all application data while preserving admin accounts and lookup tables';
+    protected $description = 'Remove all application data while preserving admin account(s) and lookup tables';
 
     /** @var list<string> */
     private array $tablesToClear = [
@@ -46,21 +48,42 @@ class ResetDatabaseKeepAdmins extends Command
 
     public function handle(): int
     {
-        if (! $this->confirm('This will delete all data except admin accounts and reference lookups. Continue?', true)) {
+        $superAdmin = User::normalizeUsername($this->option('super-admin'));
+
+        if (! $this->option('force') && ! $this->confirm(
+            $superAdmin
+                ? "This will delete all data and keep only admin \"{$superAdmin}\". Continue?"
+                : 'This will delete all data except admin accounts and reference lookups. Continue?',
+            true
+        )) {
             $this->info('Cancelled.');
 
             return self::SUCCESS;
         }
 
-        $adminCount = User::where('role', UserRole::Admin)->count();
+        if ($superAdmin) {
+            $admin = User::withTrashed()->where('username', $superAdmin)->first();
 
-        if ($adminCount === 0) {
+            if (! $admin) {
+                $this->error("Super admin user \"{$superAdmin}\" not found. Run ProductionSeeder first or create the account.");
+
+                return self::FAILURE;
+            }
+
+            if ($admin->trashed()) {
+                $admin->restore();
+            }
+
+            if ($admin->role !== UserRole::Admin) {
+                $admin->update(['role' => UserRole::Admin]);
+            }
+        } elseif (User::where('role', UserRole::Admin)->count() === 0) {
             $this->error('No admin accounts found. Aborting to avoid locking you out.');
 
             return self::FAILURE;
         }
 
-        DB::transaction(function () {
+        DB::transaction(function () use ($superAdmin) {
             Schema::disableForeignKeyConstraints();
 
             foreach ($this->tablesToClear as $table) {
@@ -69,12 +92,20 @@ class ResetDatabaseKeepAdmins extends Command
                 }
             }
 
-            User::where('role', '!=', UserRole::Admin->value)->forceDelete();
+            if ($superAdmin) {
+                User::withTrashed()->where('username', '!=', $superAdmin)->forceDelete();
+            } else {
+                User::where('role', '!=', UserRole::Admin->value)->forceDelete();
+            }
 
             Schema::enableForeignKeyConstraints();
         });
 
-        $this->info("Database reset complete. {$adminCount} admin account(s) preserved.");
+        $keptCount = $superAdmin
+            ? 1
+            : User::where('role', UserRole::Admin)->count();
+
+        $this->info("Database reset complete. {$keptCount} admin account(s) preserved.");
 
         return self::SUCCESS;
     }

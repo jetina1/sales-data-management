@@ -1,0 +1,68 @@
+DirectAdmin deployment — Arcane / FDCMS
+=========================================
+
+Requirements
+------------
+- PHP 8.2, 8.3, or 8.4 (enable in DirectAdmin -> PHP Settings; avoid 8.5 until dependencies support it)
+- MySQL/MariaDB database
+- Composer on the server (or upload vendor/ from prepare-upload.sh)
+- PHP extensions: pdo_mysql, mbstring, openssl, tokenizer, xml, ctype, json, bcmath, fileinfo
+
+1. Prepare the upload (local machine)
+-------------------------------------
+  bash deploy/prepare-upload.sh
+
+This creates a tarball in the parent folder. Upload it via DirectAdmin File Manager
+or SFTP to e.g. /home/USER/domains/your-domain.com/minu
+
+2. Create the database (DirectAdmin panel)
+------------------------------------------
+  MySQL Management -> Create Database
+  Create a user and grant ALL privileges on that database.
+  Copy credentials into .env on the server.
+
+3. Set the document root (DirectAdmin panel)
+--------------------------------------------
+  Domain Setup -> your-domain.com -> Document Root
+
+Set to the Laravel public folder, for example:
+  /home/USER/domains/your-domain.com/minu/public
+
+Alternative if you cannot change document root:
+  cd /home/USER/domains/your-domain.com
+  mv public_html public_html.bak
+  ln -s minu/public public_html
+
+4. Run server setup (SSH or DirectAdmin -> Advanced Features -> Command Line)
+-----------------------------------------------------------------------------
+  cd /home/USER/domains/your-domain.com/minu
+  cp deploy/.env.production.example .env
+  nano .env    # set APP_URL, DB_*, MAIL_*
+  bash deploy/directadmin-setup.sh
+
+First-time admin users (optional):
+  RUN_SEEDERS=1 bash deploy/directadmin-setup.sh
+
+5. Enable SSL
+-------------
+  DirectAdmin -> SSL Certificates -> Let's Encrypt (or upload your cert)
+
+6. Cron job
+-----------
+  Copy deploy/cron.example into DirectAdmin -> Advanced Features -> Cron Jobs
+  Update paths and the PHP binary if needed (/usr/local/bin/php or php82).
+
+7. Verify
+---------
+  https://your-domain.com/up          — health check
+  https://your-domain.com/login       — login page
+
+After code updates
+------------------
+  cd /path/to/minu
+  git pull   # or re-upload changed files
+  composer install --no-dev --optimize-autoloader
+  php artisan migrate --force
+  php artisan config:cache
+  php artisan route:cache
+  php artisan view:cache

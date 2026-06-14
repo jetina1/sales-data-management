@@ -1,0 +1,93 @@
+DEPLOY WITHOUT TERMINAL (DirectAdmin File Manager only)
+=========================================================
+
+Your host has no SSH/terminal. Use these steps only.
+
+
+STEP 1 — PHP version (DirectAdmin panel)
+-----------------------------------------
+Account Manager or Domain -> PHP Settings / Select PHP Version
+Choose: PHP 8.2 or 8.3
+Save.
+
+
+STEP 2 — Document root (DirectAdmin panel)
+------------------------------------------
+Domain Setup -> arcaneplcs.com -> Document Root
+
+Must be the Laravel public folder, for example:
+  domains/arcaneplcs.com/minu/public
+
+NOT public_html alone (unless public_html is a symlink to minu/public).
+
+
+STEP 3 — Upload .env (File Manager)
+-----------------------------------
+Local file:  deploy/.env.arcaneplcs.upload
+Server path: minu/.env   (same folder as artisan)
+
+APP_KEY is already filled in. DB password is already set.
+
+
+STEP 4 — Delete bad cache files (File Manager)
+-----------------------------------------------
+Open minu/bootstrap/cache/ and DELETE if present:
+  - config.php
+  - routes-v7.php
+
+Keep:
+  - packages.php
+  - services.php
+
+
+STEP 5 — One-time web setup (File Manager + browser)
+----------------------------------------------------
+Upload: deploy/setup-once.php
+To:     minu/public/setup-once.php
+
+Open in browser:
+  https://arcaneplcs.com/setup-once.php?token=ArcaneSetup2026
+
+You should see SUCCESS and migration output.
+
+IMMEDIATELY DELETE setup-once.php from public/ after success.
+
+
+STEP 6 — Test
+-------------
+  https://arcaneplcs.com/up        -> {"status":"ok"}
+  https://arcaneplcs.com/login     -> login page
+
+Login:
+  Username: EYERUSALEMTA
+  Password: Ee192168.
+
+
+OPTIONAL — Test PHP only
+------------------------
+Upload deploy/info.php to minu/public/info.php
+Visit https://arcaneplcs.com/info.php
+Should show: PHP works: 8.2.x
+Delete info.php after.
+
+
+IF SETUP PAGE SHOWS DATABASE ERROR
+----------------------------------
+DirectAdmin -> MySQL Management
+Confirm database: arcanegx_arcane
+Confirm user:     arcanegx_arcane
+Confirm password in .env matches panel.
+
+Create database/user if missing, then run setup-once.php again.
+
+
+IF STILL 500 AFTER SUCCESS
+--------------------------
+File Manager -> minu/storage/logs/laravel.log
+Read last lines for the exact error.
+
+Common fixes:
+  - Wrong document root
+  - PHP still on 8.0/8.1
+  - setup-once.php not deleted and being blocked (unlikely)
+  - storage/ not writable -> in File Manager set permissions 775 on storage/ and bootstrap/cache/

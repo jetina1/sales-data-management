@@ -1,0 +1,85 @@
+FIX 500 ERROR — arcaneplcs.com (no SSH needed)
+==============================================
+
+IMPORTANT: Do NOT run deploy/fix-500.sh on your Mac.
+Your terminal showed:
+  cd: no such file or directory: /home/arcanegx/domains/arcaneplcs.com/minu
+That means the fix ran LOCALLY, not on the server.
+
+The server is still broken.
+
+
+STEP 1 — Delete bad cache files (DirectAdmin File Manager)
+-----------------------------------------------------------
+Go to File Manager and open your Laravel folder (where artisan lives).
+
+Delete these files if they exist:
+  bootstrap/cache/config.php
+  bootstrap/cache/routes-v7.php
+
+Do NOT delete:
+  bootstrap/cache/packages.php
+  bootstrap/cache/services.php
+
+These cached files may contain your Mac SQLite paths and cause HTTP 500.
+
+
+STEP 2 — Upload correct .env
+------------------------------
+Upload this file from your project to the server as .env:
+  deploy/.env.arcaneplcs.upload
+
+It must sit next to artisan (same folder as app/, bootstrap/, public/).
+
+APP_KEY is already filled in.
+
+
+STEP 3 — Run commands ON THE SERVER
+------------------------------------
+DirectAdmin -> Advanced Features -> Command Line
+
+First find your app path. Try:
+  find ~ -name artisan 2>/dev/null | head -5
+
+Then cd to that folder, for example:
+  cd ~/domains/arcaneplcs.com/minu
+
+Run:
+  php -v
+  php artisan config:clear
+  php artisan route:clear
+  php artisan view:clear
+  php artisan migrate --force
+  chmod -R 775 storage bootstrap/cache
+
+If Command Line is not available, Step 1 + Step 2 alone often fixes the 500.
+
+
+STEP 4 — Document root
+-----------------------
+Domain Setup -> arcaneplcs.com -> Document Root must be:
+  .../minu/public
+
+NOT public_html alone.
+
+
+STEP 5 — Test
+-------------
+  https://arcaneplcs.com/info.php   (upload deploy/info.php to public/ first)
+  https://arcaneplcs.com/up
+  https://arcaneplcs.com/login
+
+
+STEP 6 — PHP version on server
+------------------------------
+DirectAdmin -> PHP Settings -> select PHP 8.2 or 8.3 (NOT 8.0, NOT 8.1)
+
+Web PHP and CLI PHP must both be 8.2+.
+
+
+If still 500
+------------
+Open in File Manager:
+  storage/logs/laravel.log
+
+Send the last 20 lines for help.

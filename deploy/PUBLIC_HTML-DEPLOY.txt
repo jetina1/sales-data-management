@@ -1,0 +1,99 @@
+DEPLOY WITH public_html ONLY (no document root change, no terminal)
+==================================================================
+
+Your DirectAdmin only shows "Modify Domain" — no document root option.
+That is normal on some plans. The web root is fixed at:
+
+  domains/arcaneplcs.com/public_html/
+
+Use this folder layout on the server:
+
+  arcaneplcs.com/
+    public_html/          <- website root (browser hits this)
+      index.php           <- from deploy/public_html/index.php
+      .htaccess           <- from deploy/public_html/.htaccess
+      setup-once.php      <- from deploy/setup-once.php (delete after)
+    minu/                 <- full Laravel app (NOT public)
+      app/
+      artisan
+      .env
+      vendor/
+      ...
+
+
+STEP 1 — PHP version
+--------------------
+On "Modify arcaneplcs.com" page, click the blue button:
+  PHP VERSION SELECTOR
+Choose PHP 8.2 or 8.3. Save.
+
+
+STEP 2 — Upload Laravel app
+---------------------------
+File Manager -> domains/arcaneplcs.com/
+
+Upload/extract the full minu folder so you have:
+  minu/artisan
+  minu/vendor/
+  minu/app/
+  etc.
+
+
+STEP 3 — Upload .env
+--------------------
+Upload deploy/.env.arcaneplcs.upload to:
+  minu/.env
+
+
+STEP 4 — Delete bad cache (File Manager)
+----------------------------------------
+Delete if they exist:
+  minu/bootstrap/cache/config.php
+  minu/bootstrap/cache/routes-v7.php
+
+
+STEP 5 — Put Laravel entry point in public_html
+-----------------------------------------------
+Upload to public_html/:
+  deploy/public_html/index.php  ->  public_html/index.php
+  deploy/public_html/.htaccess  ->  public_html/.htaccess
+
+If public_html already has an index.html "Coming Soon" page, DELETE or rename it.
+
+
+STEP 6 — Run one-time setup in browser
+--------------------------------------
+Upload deploy/setup-once.php to:
+  public_html/setup-once.php
+
+Open:
+  https://arcaneplcs.com/setup-once.php?token=ArcaneSetup2026
+
+Wait for SUCCESS, then DELETE setup-once.php.
+
+
+STEP 7 — Test
+-------------
+  https://arcaneplcs.com/up
+  https://arcaneplcs.com/login
+
+  Username: EYERUSALEMTA
+  Password: Ee192168.
+
+
+OPTIONAL — Enable SSL
+---------------------
+On Modify Domain page, check:
+  Force SSL with https redirect
+Click MODIFY.
+
+
+TROUBLESHOOTING
+---------------
+Still 500?
+  - Delete minu/bootstrap/cache/config.php again
+  - Confirm "Coming Soon" index.html is removed from public_html
+  - Confirm PHP 8.2+ in PHP VERSION SELECTOR
+  - Read minu/storage/logs/laravel.log in File Manager
+
+info.php test: upload deploy/info.php to public_html/info.php

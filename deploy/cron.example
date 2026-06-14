@@ -1,0 +1,9 @@
+# DirectAdmin: Advanced Features -> Cron Jobs
+# Replace /home/USER/domains/DOMAIN.COM/minu with your actual project path.
+# Replace USER with your DirectAdmin username.
+
+# Laravel scheduler (runs queued jobs and scheduled tasks)
+* * * * * cd /home/USER/domains/DOMAIN.COM/minu && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+
+# Optional: dedicated queue worker if you process many background jobs
+# * * * * * cd /home/USER/domains/DOMAIN.COM/minu && /usr/local/bin/php artisan queue:work --stop-when-empty >> /dev/null 2>&1
