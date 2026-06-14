@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\AgentRegistrationScope;
 use App\Enums\DataEntryQueueStatus;
 use App\Enums\RegistrationType;
+use App\Enums\SalesBusinessType;
 use App\Enums\SalesRegistrationStatus;
 use App\Enums\UserRole;
 use App\Models\DataEntryQueueItem;
@@ -99,6 +101,7 @@ class SalesRegistrationService
             $registration = SalesRegistration::create([
                 'reference_code' => $this->generateReferenceCode($type),
                 'type' => $type,
+                'registration_scope' => $data['registration_scope'] ?? null,
                 'registration_date' => $data['registration_date'],
                 'sales_rep_id' => $salesRep->id,
                 'sales_name' => $data['sales_name'],
@@ -164,6 +167,7 @@ class SalesRegistrationService
         return DB::transaction(function () use ($registration, $data, $files, $salesRep, $isCorrection) {
             $registration->update([
                 'registration_date' => $data['registration_date'],
+                'registration_scope' => $data['registration_scope'] ?? null,
                 'sales_name' => $data['sales_name'],
                 'sales_phone_number' => $data['sales_phone_number'],
                 'organization_name' => $data['organization_name'],
@@ -229,6 +233,7 @@ class SalesRegistrationService
         ];
 
         if ($type === RegistrationType::Agent) {
+            $attributes['registration_scope'] = $data['registration_scope'] ?? null;
             $attributes['parent_short_code'] = $data['parent_short_code'] ?? null;
             $attributes['tin_number'] = $data['tin_number'] ?? null;
             $attributes['owner_name'] = $data['owner_name'] ?? null;
@@ -444,6 +449,109 @@ class SalesRegistrationService
         $registration->update([
             'status' => SalesRegistrationStatus::ActivationPending,
             'activated_at' => null,
+        ]);
+    }
+
+    public function enqueueLinkedMerchantFromAgent(
+        SalesRegistration $agent,
+        string $agentShortCode,
+        DataEntryQueueItem $agentQueueItem,
+    ): ?DataEntryQueueItem {
+        if (! $agent->includesLinkedMerchant()) {
+            return null;
+        }
+
+        $agent->loadMissing(['documents', 'linkedMerchantRegistration.queueItem']);
+
+        if ($agent->linkedMerchantRegistration) {
+            return $agent->linkedMerchantRegistration->queueItem;
+        }
+
+        return DB::transaction(function () use ($agent, $agentShortCode, $agentQueueItem) {
+            $merchant = SalesRegistration::create([
+                'reference_code' => $this->generateReferenceCode(RegistrationType::Merchant),
+                'type' => RegistrationType::Merchant,
+                'source_agent_registration_id' => $agent->id,
+                'registration_date' => $agent->registration_date,
+                'sales_rep_id' => $agent->sales_rep_id,
+                'sales_name' => $agent->sales_name,
+                'sales_phone_number' => $agent->sales_phone_number,
+                'organization_name' => $agent->organization_name,
+                'phone_number' => $agent->phone_number,
+                'agent_code' => $agentShortCode,
+                'agent_name' => $agent->owner_name,
+                'region' => $agent->region,
+                'kebele' => $agent->city,
+                'trade_licence_number' => $agent->trade_licence_number,
+                'business_type' => SalesBusinessType::SoleProprietorship,
+                'status' => SalesRegistrationStatus::InDataEntry,
+            ]);
+
+            $this->copyAgentDocumentsForMerchant($agent, $merchant);
+            $this->assertAllRequiredDocumentsPresent($merchant);
+
+            $primary = $merchant->documents()->firstOrFail();
+            $assigneeId = $agentQueueItem->assigned_to;
+
+            return DataEntryQueueItem::create([
+                'reference_code' => $this->queueService->generateReferenceCode(),
+                'title' => $merchant->displayTitle(),
+                'description' => "Linked merchant for agent {$agent->reference_code} — {$merchant->documents()->count()} document(s)",
+                'file_name' => $primary->file_name,
+                'file_path' => $primary->file_path,
+                'mime_type' => $primary->mime_type,
+                'file_size' => $primary->file_size,
+                'status' => $assigneeId ? DataEntryQueueStatus::Doing : DataEntryQueueStatus::Todo,
+                'sales_registration_id' => $merchant->id,
+                'collector_id' => $agent->sales_rep_id,
+                'assigned_to' => $assigneeId,
+                'assigned_by' => $assigneeId ? ($agentQueueItem->assigned_by ?? $assigneeId) : null,
+                'created_by' => $agent->sales_rep_id,
+                'started_at' => $assigneeId ? now() : null,
+            ]);
+        });
+    }
+
+    protected function copyAgentDocumentsForMerchant(SalesRegistration $agent, SalesRegistration $merchant): void
+    {
+        $map = [
+            'trade_licence_page1' => 'trade_licence',
+            'id_front' => 'owner_id_image',
+            'contract_page1' => 'contract_page1',
+        ];
+
+        foreach ($map as $sourceKey => $targetKey) {
+            $sourceDoc = $agent->documents->firstWhere('document_key', $sourceKey);
+
+            if ($sourceDoc instanceof SalesRegistrationDocument) {
+                $this->copyDocumentToRegistration($sourceDoc, $merchant, $targetKey);
+            }
+        }
+
+        $contractSource = $agent->documents->firstWhere('document_key', 'contract_page2')
+            ?? $agent->documents->firstWhere('document_key', 'contract_page1');
+
+        if ($contractSource instanceof SalesRegistrationDocument) {
+            $this->copyDocumentToRegistration($contractSource, $merchant, 'contract_page5');
+        }
+    }
+
+    protected function copyDocumentToRegistration(
+        SalesRegistrationDocument $source,
+        SalesRegistration $target,
+        string $targetKey,
+    ): void {
+        $extension = pathinfo($source->file_name, PATHINFO_EXTENSION) ?: 'bin';
+        $destPath = "sales-registrations/{$target->id}/{$targetKey}.{$extension}";
+
+        Storage::disk('public')->copy($source->file_path, $destPath);
+
+        $target->documents()->create([
+            'document_key' => $targetKey,
+            'file_name' => $source->file_name,
+            'file_path' => $destPath,
+            'mime_type' => $source->mime_type,
+            'file_size' => $source->file_size,
         ]);
     }
 }

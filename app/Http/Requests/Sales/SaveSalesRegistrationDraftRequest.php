@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Sales;
 
+use App\Enums\AgentRegistrationScope;
 use App\Enums\RegistrationType;
 use App\Enums\SalesBusinessType;
 use App\Http\Requests\Sales\Concerns\MergesSalesRepIdentity;
@@ -48,6 +49,7 @@ class SaveSalesRegistrationDraftRequest extends FormRequest
 
         if ($type === RegistrationType::Agent) {
             $rules = array_merge($rules, [
+                'registration_scope' => ['nullable', Rule::enum(AgentRegistrationScope::class)],
                 'parent_short_code' => ['nullable', 'string', 'max:50'],
                 'tin_number' => array_merge(['nullable'], $this->uniqueAgentTinNumberRules()),
                 'owner_name' => ['nullable', 'string', 'max:255'],

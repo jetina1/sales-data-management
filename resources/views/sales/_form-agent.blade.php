@@ -3,6 +3,16 @@
         <label class="form-label">Registration Date *</label>
         <input type="date" name="registration_date" class="form-control" value="{{ $field('registration_date', $today) }}" required>
     </div>
+    <div class="col-md-6">
+        <label class="form-label">Registration Type *</label>
+        <select name="registration_scope" class="form-select @error('registration_scope') is-invalid @enderror" required>
+            <option value="">Please select</option>
+            @foreach($registrationScopes as $value => $label)
+            <option value="{{ $value }}" @selected($field('registration_scope') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        @error('registration_scope')<div class="invalid-feedback">{{ $message }}</div>@enderror
+    </div>
     @include('sales._field-sales-rep')
     <div class="col-md-6">
         <label class="form-label">Parent Short Code *</label>

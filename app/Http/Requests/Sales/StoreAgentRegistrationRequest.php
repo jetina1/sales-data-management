@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Sales;
 
+use App\Enums\AgentRegistrationScope;
 use App\Http\Requests\Sales\Concerns\MergesSalesRepIdentity;
 use App\Http\Requests\Sales\Concerns\ValidatesUniqueAgentTinNumber;
 use App\Models\SalesRegistration;
@@ -27,6 +28,7 @@ class StoreAgentRegistrationRequest extends FormRequest
     {
         return [
             'draft_id' => ['nullable', 'integer', 'exists:sales_registrations,id'],
+            'registration_scope' => ['required', Rule::enum(AgentRegistrationScope::class)],
             'registration_date' => ['required', 'date'],
             'sales_name' => ['required', 'string', 'max:255'],
             'sales_phone_number' => ['required', 'string', 'max:20'],

@@ -157,6 +157,7 @@ class DataEntryQueueController extends Controller
 
             if ($isAgent) {
                 $fields = array_merge($fields, [
+                    ['label' => 'Registration Type', 'value' => $reg->registration_scope?->label()],
                     ['label' => 'Parent Short Code', 'value' => $reg->parent_short_code],
                     ['label' => 'TIN Number', 'value' => $reg->tin_number],
                     ['label' => 'Trade Licence Number', 'value' => $reg->trade_licence_number],

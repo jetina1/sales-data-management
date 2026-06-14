@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AgentRegistrationScope;
 use App\Enums\RegistrationType;
 use App\Enums\SalesBusinessType;
 use App\Enums\SalesRegistrationStatus;
@@ -16,7 +17,7 @@ use Illuminate\Support\Collection;
 class SalesRegistration extends Model
 {
     protected $fillable = [
-        'reference_code', 'type', 'registration_date', 'sales_rep_id',
+        'reference_code', 'type', 'registration_scope', 'source_agent_registration_id', 'registration_date', 'sales_rep_id',
         'sales_name', 'sales_phone_number', 'organization_name', 'phone_number',
         'parent_short_code', 'tin_number', 'trade_licence_number', 'owner_name', 'city',
         'agent_code', 'agent_name', 'region', 'district', 'kebele', 'business_type', 'status',
@@ -27,6 +28,7 @@ class SalesRegistration extends Model
     {
         return [
             'type' => RegistrationType::class,
+            'registration_scope' => AgentRegistrationScope::class,
             'business_type' => SalesBusinessType::class,
             'status' => SalesRegistrationStatus::class,
             'registration_date' => 'date',
@@ -76,6 +78,22 @@ class SalesRegistration extends Model
     public function queueItem(): HasOne
     {
         return $this->hasOne(DataEntryQueueItem::class);
+    }
+
+    public function linkedMerchantRegistration(): HasOne
+    {
+        return $this->hasOne(self::class, 'source_agent_registration_id');
+    }
+
+    public function sourceAgentRegistration(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'source_agent_registration_id');
+    }
+
+    public function includesLinkedMerchant(): bool
+    {
+        return $this->type === RegistrationType::Agent
+            && $this->registration_scope?->includesMerchant() === true;
     }
 
     public function operators(): HasMany

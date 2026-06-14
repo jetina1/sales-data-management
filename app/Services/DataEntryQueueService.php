@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AgentRegistrationScope;
 use App\Enums\DataEntryQueueStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\RegistrationType;
@@ -19,6 +20,8 @@ class DataEntryQueueService
 {
     /** @var array{min:int,max:int,total:int,used:int,available:int,low_quota:bool,threshold:int,range_label:string}|null */
     protected ?array $lastQuotaWarning = null;
+
+    protected ?DataEntryQueueItem $lastLinkedMerchantQueueItem = null;
 
     public function __construct(
         protected NotificationService $notificationService,
@@ -187,6 +190,21 @@ class DataEntryQueueService
         $this->lastQuotaWarning = null;
 
         return $warning;
+    }
+
+    public function consumeLinkedMerchantNotice(): ?string
+    {
+        $item = $this->lastLinkedMerchantQueueItem?->loadMissing('salesRegistration');
+        $this->lastLinkedMerchantQueueItem = null;
+
+        if (! $item?->salesRegistration) {
+            return null;
+        }
+
+        return sprintf(
+            'Agent submitted — linked merchant %s is now in your queue.',
+            $item->salesRegistration->reference_code,
+        );
     }
 
     /**
@@ -481,6 +499,12 @@ class DataEntryQueueService
         }
 
         $registration->update($updates);
+
+        if ($registration->type === RegistrationType::Agent
+            && $registration->registration_scope === AgentRegistrationScope::AgentAndMerchant) {
+            $this->lastLinkedMerchantQueueItem = app(SalesRegistrationService::class)
+                ->enqueueLinkedMerchantFromAgent($registration->fresh(['documents']), $shortCode, $item);
+        }
     }
 
     protected function syncRegistrationAfterInvalid(DataEntryQueueItem $item, string $reason): void

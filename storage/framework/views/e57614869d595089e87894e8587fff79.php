@@ -21,6 +21,9 @@
 
         <?php if($isAgent): ?>
         <div class="col-md-6">
+        <?php echo $__env->make('partials.copy-field', ['label' => 'Registration Type', 'value' => $registration->registration_scope?->label()], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+        </div>
+        <div class="col-md-6">
         <?php echo $__env->make('partials.copy-field', ['label' => 'Parent Short Code', 'value' => $registration->parent_short_code], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
         </div>
         <div class="col-md-6">

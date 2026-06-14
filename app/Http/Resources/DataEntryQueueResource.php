@@ -46,6 +46,7 @@ class DataEntryQueueResource extends JsonResource
                 'reference_code' => $this->salesRegistration->reference_code,
                 'type' => $this->salesRegistration->type->value,
                 'type_label' => $this->salesRegistration->type->label(),
+                'registration_scope' => $this->salesRegistration->registration_scope?->label(),
                 'registration_date' => $this->salesRegistration->registration_date?->format('Y-m-d'),
                 'sales_name' => $this->salesRegistration->sales_name,
                 'sales_phone_number' => $this->salesRegistration->sales_phone_number,

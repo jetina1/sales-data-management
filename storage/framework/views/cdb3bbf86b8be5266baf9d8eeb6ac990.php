@@ -25,9 +25,10 @@
         <input type="text" name="owner_name" class="form-control" value="<?php echo e($field('owner_name')); ?>" required>
     </div>
     <?php echo $__env->make('sales._field-region', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+    <?php echo $__env->make('sales._field-district', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
     <div class="col-md-6">
-        <label class="form-label">City *</label>
-        <input type="text" name="city" class="form-control" value="<?php echo e($field('city')); ?>" required placeholder="e.g. Addis Ababa">
+        <label class="form-label">Street *</label>
+        <input type="text" name="city" class="form-control" value="<?php echo e($field('city')); ?>" required placeholder="jimma, neqemt">
     </div>
     <div class="col-md-6">
         <label class="form-label">Phone Number *</label>

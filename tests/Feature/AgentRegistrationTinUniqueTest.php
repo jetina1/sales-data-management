@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AgentRegistrationScope;
 use App\Enums\RegistrationType;
 use App\Enums\SalesRegistrationStatus;
 use App\Models\SalesRegistration;
@@ -19,6 +20,7 @@ class AgentRegistrationTinUniqueTest extends TestCase
     private function agentPayload(string $tin, ?int $draftId = null): array
     {
         $payload = [
+            'registration_scope' => AgentRegistrationScope::AgentOnly->value,
             'registration_date' => now()->toDateString(),
             'parent_short_code' => '405900',
             'tin_number' => $tin,

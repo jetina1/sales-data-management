@@ -21,6 +21,9 @@
 
         @if($isAgent)
         <div class="col-md-6">
+        @include('partials.copy-field', ['label' => 'Registration Type', 'value' => $registration->registration_scope?->label()])
+        </div>
+        <div class="col-md-6">
         @include('partials.copy-field', ['label' => 'Parent Short Code', 'value' => $registration->parent_short_code])
         </div>
         <div class="col-md-6">

@@ -198,11 +198,13 @@ class DataEntryQueueController extends Controller
         $warningMessage = $quotaWarning
             ? $this->shortCodeService->lowQuotaWarningMessage($quotaWarning)
             : null;
+        $linkedMerchantNotice = $this->service->consumeLinkedMerchantNotice();
 
         if ($request->expectsJson()) {
             return response()->json(array_filter([
                 'message' => 'Status updated.',
                 'warning' => $warningMessage,
+                'info' => $linkedMerchantNotice,
             ]));
         }
 
@@ -210,6 +212,10 @@ class DataEntryQueueController extends Controller
 
         if ($warningMessage) {
             $redirect->with('warning', $warningMessage);
+        }
+
+        if ($linkedMerchantNotice) {
+            $redirect->with('info', $linkedMerchantNotice);
         }
 
         return $redirect;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AgentRegistrationScope;
 use App\Enums\RegistrationType;
 use App\Enums\SalesBusinessType;
 use App\Enums\SalesRegistrationStatus;
@@ -243,6 +244,7 @@ class SalesRegistrationController extends Controller
             'today' => now()->format('Y-m-d'),
             'regions' => config('fdcms.regions', []),
             'districts' => config('fdcms.agent_districts', []),
+            'registrationScopes' => AgentRegistrationScope::options(),
             'businessTypes' => SalesBusinessType::options(),
             'activePanel' => old(
                 'form_panel',
