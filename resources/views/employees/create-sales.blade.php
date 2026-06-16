@@ -8,7 +8,7 @@
             @if($usesManagerGeography ?? false)
                 Create a sales account in your assigned area — username and password are generated automatically.
             @else
-                Create a sales, data entry, or admin account — username and password are generated automatically.
+                Create a staff account — username and password are generated automatically.
             @endif
         </p>
     </div>
@@ -53,8 +53,8 @@
                         @include('employees._geography-fields', [
                             'regions' => $regions,
                             'required' => false,
-                            'showSalesManagerGeographyNote' => false,
-                            'showGeographyRequiredScript' => false,
+                            'showSalesManagerGeographyNote' => true,
+                            'showGeographyRequiredScript' => true,
                         ])
                         @endunless
                         <div class="col-md-6">
@@ -92,7 +92,7 @@
                 </dl>
                 <hr>
                 <ul class="small text-muted mb-0 ps-3">
-                    <li id="username-rule">Sales / data entry username = first name in capitals + last 2 phone digits</li>
+                    <li id="username-rule">Sales / area sales manager / data entry username = first name in capitals + last 2 phone digits</li>
                     <li>Admin username = first name in capitals + <code>AR</code></li>
                     <li>Password = first name in capitals + <code>1234</code> (all roles)</li>
                     <li>Login with username or phone + password</li>

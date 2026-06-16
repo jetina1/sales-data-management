@@ -19,7 +19,7 @@ class GeographyRepository
     {
         return Zone::where('region_id', $regionId)
             ->where('is_active', true)
-            ->orderBy('name')
+            ->orderBy('code')
             ->get();
     }
 
@@ -27,7 +27,7 @@ class GeographyRepository
     {
         return District::where('zone_id', $zoneId)
             ->where('is_active', true)
-            ->orderBy('name')
+            ->orderBy('code')
             ->get();
     }
 

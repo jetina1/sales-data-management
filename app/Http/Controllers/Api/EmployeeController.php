@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Employee\StoreEmployeeRequest;
 use App\Http\Requests\Employee\UpdateEmployeeRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
@@ -31,13 +30,6 @@ class EmployeeController extends Controller
         ]));
 
         return UserResource::collection($employees);
-    }
-
-    public function store(StoreEmployeeRequest $request): UserResource
-    {
-        $user = $this->service->create($request->validated());
-
-        return new UserResource($user->load(['region', 'zone', 'district']));
     }
 
     public function show(User $employee): JsonResponse

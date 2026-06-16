@@ -37,7 +37,9 @@ class SalesUserController extends Controller
                 ? [UserRole::FieldCollector->value => UserRole::FieldCollector->label()]
                 : [
                     UserRole::FieldCollector->value => UserRole::FieldCollector->label(),
+                    UserRole::SalesManager->value => UserRole::SalesManager->label(),
                     UserRole::DataEntryOfficer->value => UserRole::DataEntryOfficer->label(),
+                    UserRole::Supervisor->value => UserRole::Supervisor->label(),
                     UserRole::Admin->value => UserRole::Admin->label(),
                 ],
             'regions' => $this->geography->allRegions(),

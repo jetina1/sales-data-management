@@ -170,7 +170,7 @@
             @endcan
             @can('viewAny', App\Models\User::class)
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('employees.index', 'employees.show', 'employees.edit', 'employees.create') ? 'active' : '' }}" href="{{ route('employees.index') }}">
+                <a class="nav-link {{ request()->routeIs('employees.index', 'employees.show', 'employees.edit') ? 'active' : '' }}" href="{{ route('employees.index') }}">
                     <i class="bi bi-people me-2"></i> Employees
                 </a>
             </li>

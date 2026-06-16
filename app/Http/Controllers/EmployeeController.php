@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
-use App\Http\Requests\Employee\StoreEmployeeRequest;
 use App\Http\Requests\Employee\UpdateEmployeeRequest;
 use App\Models\User;
 use App\Repositories\Eloquent\AuditLogRepository;
@@ -43,25 +42,6 @@ class EmployeeController extends Controller
             'regions' => $this->geography->allRegions(),
             'filters' => $filters,
         ]);
-    }
-
-    public function create(): View
-    {
-        abort_unless(auth()->user()->isAdmin(), 403);
-
-        return view('employees.create', [
-            'roles' => UserRole::options(),
-            'regions' => $this->geography->allRegions(),
-        ]);
-    }
-
-    public function store(StoreEmployeeRequest $request): RedirectResponse
-    {
-        abort_unless(auth()->user()->isAdmin(), 403);
-
-        $this->service->create($request->validated());
-
-        return redirect()->route('employees.index')->with('success', 'Employee created successfully.');
     }
 
     public function show(User $employee): View

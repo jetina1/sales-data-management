@@ -17,7 +17,6 @@ const routes = [
       { path: 'dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue') },
       { path: 'search', name: 'search', component: () => import('@/views/SearchView.vue') },
       { path: 'employees', name: 'employees', component: () => import('@/views/employees/EmployeeList.vue'), meta: { roles: ['admin', 'supervisor'] } },
-      { path: 'employees/create', name: 'employees.create', component: () => import('@/views/employees/EmployeeForm.vue'), meta: { roles: ['admin'] } },
       { path: 'employees/:id', name: 'employees.show', component: () => import('@/views/employees/EmployeeShow.vue'), meta: { roles: ['admin', 'supervisor'] } },
       { path: 'employees/:id/edit', name: 'employees.edit', component: () => import('@/views/employees/EmployeeForm.vue'), meta: { roles: ['admin'] } },
       { path: 'records', name: 'records', component: () => import('@/views/records/RecordList.vue') },

@@ -13,12 +13,7 @@
         </p>
     </div>
     @can('create', App\Models\User::class)
-    <div class="d-flex gap-2">
-        <a href="{{ route('employees.sales.create') }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Register Staff</a>
-        @if(auth()->user()->isAdmin())
-        <a href="{{ route('employees.create') }}" class="btn btn-outline-primary"><i class="bi bi-plus-lg"></i> Add Employee</a>
-        @endif
-    </div>
+    <a href="{{ route('employees.sales.create') }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Register Staff</a>
     @endcan
 </div>
 <div class="card stat-card mb-4">

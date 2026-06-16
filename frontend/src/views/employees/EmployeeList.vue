@@ -5,7 +5,6 @@
         <h4 class="mb-1">Employees</h4>
         <p class="text-muted small mb-0">All staff — sales, data entry, supervisors, and admins.</p>
       </div>
-      <router-link v-if="auth.isAdmin" to="/employees/create" class="btn btn-primary btn-sm">Add Employee</router-link>
     </div>
     <div class="card stat-card mb-3">
       <div class="card-body py-2">

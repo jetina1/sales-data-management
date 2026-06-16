@@ -30,7 +30,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/search', [SearchController::class, 'index']);
 
-    Route::apiResource('employees', EmployeeController::class)->names('api.employees');
+    Route::apiResource('employees', EmployeeController::class)->except(['store'])->names('api.employees');
 
     Route::get('/records/verification', [FieldRecordController::class, 'verificationQueue']);
     Route::post('/records/{record}/claim-review', [FieldRecordController::class, 'claimReview']);

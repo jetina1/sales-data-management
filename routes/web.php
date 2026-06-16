@@ -88,7 +88,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('employees/sales', [SalesUserController::class, 'store'])->name('employees.sales.store');
     Route::get('employees/{employee}/contract', [SalesUserController::class, 'downloadContract'])->name('employees.contract');
 
-    Route::resource('employees', EmployeeController::class);
+    Route::resource('employees', EmployeeController::class)->except(['create', 'store']);
 
     Route::get('records/verification', [FieldRecordController::class, 'verificationQueue'])
         ->name('records.verification');

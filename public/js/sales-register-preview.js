@@ -69,7 +69,7 @@
     if (usernameRule) {
       usernameRule.textContent = isAdmin
         ? 'Admin username = first name in capitals + AR'
-        : 'Sales / data entry username = first name in capitals + last 2 phone digits'
+        : 'Sales / area sales manager / data entry username = first name in capitals + last 2 phone digits'
     }
   }
 

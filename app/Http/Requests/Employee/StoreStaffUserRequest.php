@@ -3,11 +3,13 @@
 namespace App\Http\Requests\Employee;
 
 use App\Enums\UserRole;
+use App\Http\Requests\Employee\Concerns\RequiresSalesManagerGeography;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreStaffUserRequest extends FormRequest
 {
+    use RequiresSalesManagerGeography;
     public function authorize(): bool
     {
         return $this->user()->can('create', \App\Models\User::class);
@@ -18,7 +20,9 @@ class StoreStaffUserRequest extends FormRequest
         $allowedRoles = $this->user()->isAdmin()
             ? [
                 UserRole::FieldCollector->value,
+                UserRole::SalesManager->value,
                 UserRole::DataEntryOfficer->value,
+                UserRole::Supervisor->value,
                 UserRole::Admin->value,
             ]
             : [UserRole::FieldCollector->value];
@@ -29,11 +33,7 @@ class StoreStaffUserRequest extends FormRequest
                 'zone_id' => ['required', 'exists:zones,id'],
                 'district_id' => ['required', 'exists:districts,id'],
             ]
-            : [
-                'region_id' => ['nullable', 'exists:regions,id'],
-                'zone_id' => ['nullable', 'exists:zones,id'],
-                'district_id' => ['nullable', 'exists:districts,id'],
-            ];
+            : $this->salesManagerGeographyRules();
 
         return array_merge([
             'first_name' => ['required', 'string', 'max:100'],
