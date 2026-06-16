@@ -101,20 +101,47 @@ try {
     step('Migrations:');
     step(trim(Illuminate\Support\Facades\Artisan::output()) ?: 'done');
 
-    Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\ProductionSeeder', '--force' => true]);
-    step('Production seed (EYERUSALEMTA admin + lookups):');
-    step(trim(Illuminate\Support\Facades\Artisan::output()) ?: 'done');
-
-    Illuminate\Support\Facades\Artisan::call('storage:link');
-    step('Storage link created (or already exists)');
-
-    $publicStorage = dirname(__DIR__).'/storage';
-    $target = $root.'/storage/app/public';
-    if (is_dir($target) && ! file_exists($publicStorage)) {
-        if (@symlink($target, $publicStorage)) {
-            step('Linked public_html/storage -> minu/storage/app/public');
-        }
+    if (($_GET['seed'] ?? '1') === '1') {
+        Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\ProductionSeeder', '--force' => true]);
+        step('Production seed (EYERUSALEMTA admin + lookups):');
+        step(trim(Illuminate\Support\Facades\Artisan::output()) ?: 'done');
+    } else {
+        step('Skipped seeders (?seed=0)');
     }
+
+    // public_html layout: link public_html/storage -> minu/storage/app/public
+    // Do not run "php artisan storage:link" — it targets minu/public/storage and often
+    // fails on shared hosting (open_basedir) when the web root is public_html.
+    $publicHtmlRoot = dirname(__DIR__);
+    $publicStorageLink = $publicHtmlRoot.'/storage';
+    $storageTarget = $root.'/storage/app/public';
+
+    if (! is_dir($storageTarget)) {
+        @mkdir($storageTarget, 0775, true);
+        step('Created storage/app/public');
+    }
+
+    if (is_link($publicStorageLink)) {
+        step('public_html/storage symlink already exists');
+    } elseif (is_dir($publicStorageLink)) {
+        step('WARN: public_html/storage is a folder, not a symlink.');
+        step('      Delete public_html/storage in File Manager, then re-run setup or create the symlink manually.');
+    } elseif (@symlink($storageTarget, $publicStorageLink)) {
+        step('Linked public_html/storage -> minu/storage/app/public');
+    } else {
+        step('WARN: Could not create public_html/storage symlink automatically.');
+        step('      In File Manager, create a symlink:');
+        step('        public_html/storage  ->  ../minu/storage/app/public');
+    }
+
+    Illuminate\Support\Facades\Artisan::call('config:cache');
+    step('Config cached');
+
+    Illuminate\Support\Facades\Artisan::call('route:cache');
+    step('Routes cached');
+
+    Illuminate\Support\Facades\Artisan::call('view:cache');
+    step('Views cached');
 
     step('');
     step('SUCCESS');
