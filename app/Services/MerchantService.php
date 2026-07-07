@@ -60,7 +60,9 @@ class MerchantService
 
             $merchant->address()->create($data['address']);
             $merchant->bankAccount()->create($data['bank_account']);
-            $merchant->operator()->create($data['operator']);
+            $merchant->operator()->create(array_merge($data['operator'], [
+                'sex' => $data['operator']['sex'] ?? null,
+            ]));
 
             if ($documents) {
                 $this->storeDocuments($merchant, $documents);
@@ -219,6 +221,7 @@ class MerchantService
                     'full_name' => $operator['full_name'],
                     'position' => $operator['position'],
                     'national_id_type' => $operator['national_id_type'] ?? NationalIdType::KebeleId,
+                    'sex' => $operator['sex'] ?? null,
                     'id_number' => $operator['id_number'],
                     'date_of_birth' => $operator['date_of_birth'] ?? now()->subYears(25)->toDateString(),
                     'mobile_number' => $operator['mobile_number'] ?? $data['msisdn'] ?? '—',

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Merchant;
 use App\Enums\BusinessType;
 use App\Enums\NationalIdType;
 use App\Enums\MerchantDocumentType;
+use App\Enums\Sex;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -54,6 +55,7 @@ class SaveMerchantDraftRequest extends FormRequest
             'operator.full_name' => ['nullable', 'string', 'max:255'],
             'operator.position' => ['nullable', 'string', 'max:100'],
             'operator.national_id_type' => ['nullable', Rule::enum(NationalIdType::class)],
+            'operator.sex' => ['nullable', Rule::enum(Sex::class)],
             'operator.id_number' => ['nullable', 'string', 'max:50'],
             'operator.date_of_birth' => ['nullable', 'date'],
             'operator.mobile_number' => ['nullable', 'string', 'max:20'],

@@ -18,8 +18,15 @@ class ReportController extends Controller
     {
         $this->authorize('export-reports');
 
+        $regions = $this->geography->allRegions();
+        
+        // Area Sales Manager can only see reports from their area
+        if (auth()->user()->isSalesManager()) {
+            $regions = $regions->where('id', auth()->user()->region_id);
+        }
+
         return view('reports.index', [
-            'regions' => $this->geography->allRegions(),
+            'regions' => $regions,
         ]);
     }
 
@@ -29,6 +36,24 @@ class ReportController extends Controller
         $filters = $request->only([
             'date_from', 'date_to', 'region_id', 'district_id', 'collector_id', 'status',
         ]);
+
+        // Area Sales Manager can only export reports from their area
+        if (auth()->user()->isSalesManager()) {
+            $filters['region_id'] = auth()->user()->region_id;
+            $filters['zone_id'] = auth()->user()->zone_id;
+            $filters['district_id'] = auth()->user()->district_id;
+        }
+
+        $dataset = $request->get('dataset');
+
+        if ($dataset === 'sales_registrations') {
+            return match ($format) {
+                'excel' => $this->reportService->exportSalesExcel($filters),
+                'csv' => $this->reportService->exportSalesCsv($filters),
+                'pdf' => $this->reportService->exportSalesPdf($filters),
+                default => abort(404),
+            };
+        }
 
         return match ($format) {
             'excel' => $this->reportService->exportExcel($filters),

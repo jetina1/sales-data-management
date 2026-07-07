@@ -6,6 +6,7 @@ use App\Enums\AgentRegistrationScope;
 use App\Enums\RegistrationType;
 use App\Enums\SalesBusinessType;
 use App\Enums\SalesRegistrationStatus;
+use App\Enums\Sex;
 use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -19,9 +20,9 @@ class SalesRegistration extends Model
     protected $fillable = [
         'reference_code', 'type', 'registration_scope', 'source_agent_registration_id', 'registration_date', 'sales_rep_id',
         'sales_name', 'sales_phone_number', 'organization_name', 'phone_number',
-        'parent_short_code', 'tin_number', 'trade_licence_number', 'owner_name', 'city',
+        'parent_short_code', 'tin_number', 'trade_licence_number', 'owner_name', 'sex', 'city',
         'agent_code', 'agent_name', 'region', 'district', 'kebele', 'business_type', 'status',
-        'cbe_short_code', 'return_reason', 'returned_at', 'activated_at',
+        'cbe_short_code', 'cbe_account_number', 'return_reason', 'returned_at', 'activated_at',
     ];
 
     protected function casts(): array
@@ -31,6 +32,7 @@ class SalesRegistration extends Model
             'registration_scope' => AgentRegistrationScope::class,
             'business_type' => SalesBusinessType::class,
             'status' => SalesRegistrationStatus::class,
+            'sex' => Sex::class,
             'registration_date' => 'date',
             'returned_at' => 'datetime',
             'activated_at' => 'datetime',

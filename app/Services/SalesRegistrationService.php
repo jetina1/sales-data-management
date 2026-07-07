@@ -112,6 +112,7 @@ class SalesRegistrationService
                 'tin_number' => $data['tin_number'] ?? null,
                 'trade_licence_number' => $data['trade_licence_number'] ?? null,
                 'owner_name' => $data['owner_name'] ?? null,
+                'sex' => $data['sex'] ?? null,
                 'city' => $data['city'] ?? null,
                 'agent_code' => $data['agent_code'] ?? null,
                 'agent_name' => $data['agent_name'] ?? null,
@@ -176,6 +177,7 @@ class SalesRegistrationService
                 'tin_number' => $data['tin_number'] ?? null,
                 'trade_licence_number' => $data['trade_licence_number'] ?? null,
                 'owner_name' => $data['owner_name'] ?? null,
+                'sex' => $data['sex'] ?? null,
                 'city' => $data['city'] ?? null,
                 'agent_code' => $data['agent_code'] ?? null,
                 'agent_name' => $data['agent_name'] ?? null,
@@ -237,6 +239,7 @@ class SalesRegistrationService
             $attributes['parent_short_code'] = $data['parent_short_code'] ?? null;
             $attributes['tin_number'] = $data['tin_number'] ?? null;
             $attributes['owner_name'] = $data['owner_name'] ?? null;
+            $attributes['sex'] = $data['sex'] ?? null;
             $attributes['city'] = $data['city'] ?? null;
             $attributes['district'] = $data['district'] ?? null;
         } else {

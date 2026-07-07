@@ -5,6 +5,7 @@ namespace App\Http\Requests\Merchant;
 use App\Enums\BusinessType;
 use App\Enums\NationalIdType;
 use App\Enums\MerchantDocumentType;
+use App\Enums\Sex;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,7 +35,7 @@ class StoreMerchantRequest extends FormRequest
             'address.region_id' => ['required', 'exists:regions,id'],
             'address.zone_id' => ['required', 'exists:zones,id'],
             'address.district_id' => ['required', 'exists:districts,id'],
-            'address.kebele_id' => ['nullable', 'exists:kebeles,id'],
+            'address.kebele_id' => ['required', 'exists:kebeles,id'],
             'address.house_number' => ['nullable', 'string', 'max:50'],
             'address.landmark' => ['nullable', 'string', 'max:255'],
 
@@ -45,6 +46,7 @@ class StoreMerchantRequest extends FormRequest
             'operator.full_name' => ['required', 'string', 'max:255'],
             'operator.position' => ['required', 'string', 'max:100'],
             'operator.national_id_type' => ['required', Rule::enum(NationalIdType::class)],
+            'operator.sex' => ['required', Rule::enum(Sex::class)],
             'operator.id_number' => ['required', 'string', 'max:50'],
             'operator.date_of_birth' => ['required', 'date', 'before:-18 years'],
             'operator.mobile_number' => ['required', 'string', 'max:20'],

@@ -22,7 +22,12 @@ class UserPolicy
             return true;
         }
 
-        return $user->isSalesManager() && $model->isFieldCollector();
+        if ($user->isSalesManager()) {
+            // SalesManager can only view employees in their area
+            return $model->isFieldCollector() && $user->managesSalesRep($model);
+        }
+
+        return false;
     }
 
     public function create(User $user): bool

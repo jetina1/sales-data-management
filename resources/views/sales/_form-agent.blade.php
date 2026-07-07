@@ -34,6 +34,16 @@
         <label class="form-label">Owner Name *</label>
         <input type="text" name="owner_name" class="form-control" value="{{ $field('owner_name') }}" required>
     </div>
+    <div class="col-md-6">
+        <label class="form-label">Owner Sex *</label>
+        <select name="sex" class="form-select @error('sex') is-invalid @enderror" required>
+            <option value="">Please select</option>
+            @foreach(\App\Enums\Sex::options() as $value => $label)
+            <option value="{{ $value }}" @selected($field('sex') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+        @error('sex')<div class="invalid-feedback">{{ $message }}</div>@enderror
+    </div>
     @include('sales._field-region')
     @include('sales._field-district')
     <div class="col-md-6">
@@ -43,6 +53,11 @@
     <div class="col-md-6">
         <label class="form-label">Phone Number *</label>
         <input type="tel" name="phone_number" class="form-control" value="{{ $field('phone_number') }}" required placeholder="0912345678">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">CBE Account Number *</label>
+        <input type="text" name="cbe_account_number" class="form-control @error('cbe_account_number') is-invalid @enderror" value="{{ $field('cbe_account_number', '1000000000000') }}" required placeholder="1000000000000">
+        @error('cbe_account_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 </div>
 

@@ -5,7 +5,7 @@
     $op = $m?->operator;
     $oldAddr = old('address', $addr ? $addr->only(['region_id','zone_id','district_id','kebele_id','house_number','landmark']) : []);
     $oldBank = old('bank_account', $bank ? $bank->only(['account_name','account_number','branch_id']) : []);
-    $oldOp = old('operator', $op ? $op->only(['full_name','position','national_id_type','id_number','date_of_birth','mobile_number']) : []);
+    $oldOp = old('operator', $op ? $op->only(['full_name','position','national_id_type','id_number','date_of_birth','mobile_number','sex']) : []);
 @endphp
 
 <div class="mb-4">
@@ -91,9 +91,9 @@
             </select>
         </div>
         <div class="col-md-6">
-            <label class="form-label">Kebele</label>
-            <select name="address[kebele_id]" id="kebele_id" class="form-select">
-                <option value="">Select Kebele (Optional)</option>
+            <label class="form-label">Kebele *</label>
+            <select name="address[kebele_id]" id="kebele_id" class="form-select" required>
+                <option value="">Select Kebele</option>
                 @foreach($kebeles ?? [] as $k)
                 <option value="{{ $k->id }}" @selected(($oldAddr['kebele_id'] ?? '') == $k->id)>{{ $k->name }}</option>
                 @endforeach
@@ -119,7 +119,7 @@
         </div>
         <div class="col-md-4">
             <label class="form-label">Account Number *</label>
-            <input type="text" name="bank_account[account_number]" class="form-control" value="{{ $oldBank['account_number'] ?? '' }}" required>
+            <input type="text" name="bank_account[account_number]" class="form-control" value="{{ old('bank_account.account_number', $oldBank['account_number'] ?? '100000000000') }}" required>
         </div>
         <div class="col-md-4">
             <label class="form-label">Branch *</label>
@@ -159,6 +159,16 @@
         <div class="col-md-4">
             <label class="form-label">Date of Birth *</label>
             <input type="date" name="operator[date_of_birth]" class="form-control" value="{{ $oldOp['date_of_birth'] ?? '' }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Operator Sex *</label>
+            <select name="operator[sex]" class="form-select @error('operator.sex') is-invalid @enderror" required>
+                <option value="">Select</option>
+                @foreach(\App\Enums\Sex::options() as $value => $label)
+                <option value="{{ $value }}" @selected(($oldOp['sex'] ?? '') === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+            @error('operator.sex')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
         <div class="col-md-4">
             <label class="form-label">Operator Mobile *</label>

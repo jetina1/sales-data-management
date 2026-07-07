@@ -23,17 +23,34 @@ class DocumentController extends Controller
 
     public function index(Request $request): View
     {
+        $filters = $request->only(['search', 'region_id', 'district_id']);
+
+        // Area Sales Manager can only see documents from their area
+        if (auth()->user()->isSalesManager()) {
+            $filters['region_id'] = auth()->user()->region_id;
+            $filters['district_id'] = auth()->user()->district_id;
+        }
+
         return view('documents.index', [
-            'documents' => $this->repository->paginate(15, $request->only(['search', 'region_id', 'district_id'])),
-            'regions' => $this->geography->allRegions(),
-            'filters' => $request->all(),
+            'documents' => $this->repository->paginate(15, $filters),
+            'regions' => auth()->user()->isSalesManager()
+                ? $this->geography->allRegions()->where('id', auth()->user()->region_id)
+                : $this->geography->allRegions(),
+            'filters' => $filters,
         ]);
     }
 
     public function create(): View
     {
+        $regions = $this->geography->allRegions();
+        
+        // Area Sales Manager can only upload documents to their area
+        if (auth()->user()->isSalesManager()) {
+            $regions = $regions->where('id', auth()->user()->region_id);
+        }
+
         return view('documents.create', [
-            'regions' => $this->geography->allRegions(),
+            'regions' => $regions,
         ]);
     }
 

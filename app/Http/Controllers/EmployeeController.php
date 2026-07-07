@@ -30,6 +30,10 @@ class EmployeeController extends Controller
 
         if (auth()->user()->isSalesManager()) {
             $filters['role'] = UserRole::FieldCollector->value;
+            // Filter employees to only show those in the sales manager's area
+            $filters['region_id'] = auth()->user()->region_id;
+            $filters['zone_id'] = auth()->user()->zone_id;
+            $filters['district_id'] = auth()->user()->district_id;
         }
 
         $employees = $this->repository->paginate(15, $filters);

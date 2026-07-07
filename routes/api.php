@@ -66,6 +66,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/imports', [ImportController::class, 'store']);
 
     Route::get('/reports/export/{format}', [ReportController::class, 'export']);
+    Route::get('/reports/preview', [ReportController::class, 'preview']);
 
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);

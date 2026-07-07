@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Sales;
 
 use App\Enums\AgentRegistrationScope;
+use App\Enums\Sex;
 use App\Http\Requests\Sales\Concerns\MergesSalesRepIdentity;
 use App\Http\Requests\Sales\Concerns\ValidatesUniqueAgentTinNumber;
 use App\Models\SalesRegistration;
@@ -37,6 +38,7 @@ class StoreAgentRegistrationRequest extends FormRequest
             'trade_licence_number' => ['required', 'string', 'max:100'],
             'organization_name' => ['required', 'string', 'max:255'],
             'owner_name' => ['required', 'string', 'max:255'],
+            'sex' => ['required', Rule::enum(Sex::class)],
             'region' => ['required', 'string', Rule::in(config('fdcms.regions', []))],
             'district' => ['required', 'string', Rule::in(config('fdcms.agent_districts', []))],
             'city' => ['required', 'string', 'max:100'],

@@ -153,7 +153,7 @@
                             <td>{{ $operator->fullName() }}</td>
                             <td>{{ $operator->phone_number }}</td>
                             <td>{{ $operator->age }}</td>
-                            <td>{{ $operator->sex->label() }}</td>
+                            <td>{{ $operator->sex?->label() ?? '—' }}</td>
                             <td class="small text-muted">
                                 {{ $operator->created_at->format('M d, Y') }}
                                 <div class="text-muted">{{ $operator->creator?->name }}</div>

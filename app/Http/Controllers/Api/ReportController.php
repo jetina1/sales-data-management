@@ -19,11 +19,50 @@ class ReportController extends Controller
             'date_from', 'date_to', 'region_id', 'district_id', 'collector_id', 'status',
         ]);
 
+        $dataset = $request->get('dataset');
+
+        if ($dataset === 'sales_registrations') {
+            return match ($format) {
+                'excel' => $this->reportService->exportSalesExcel($filters),
+                'csv' => $this->reportService->exportSalesCsv($filters),
+                'pdf' => $this->reportService->exportSalesPdf($filters),
+                default => abort(404),
+            };
+        }
+
         return match ($format) {
             'excel' => $this->reportService->exportExcel($filters),
             'csv' => $this->reportService->exportCsv($filters),
             'pdf' => $this->reportService->exportPdf($filters),
             default => abort(404),
         };
+    }
+
+    public function preview(Request $request)
+    {
+        $this->authorize('export-reports');
+
+        $filters = $request->only([
+            'date_from', 'date_to', 'region_id', 'district_id', 'collector_id', 'status', 'search', 'category',
+        ]);
+
+        // Area Sales Manager can only preview reports from their area
+        if (auth()->user()->isSalesManager()) {
+            $filters['region_id'] = auth()->user()->region_id;
+            $filters['zone_id'] = auth()->user()->zone_id;
+            $filters['district_id'] = auth()->user()->district_id;
+        }
+
+        $dataset = $request->get('dataset');
+
+        if ($dataset === 'sales_registrations') {
+            $records = $this->reportService->salesRecords($filters);
+
+            return response()->json(['records' => $records]);
+        }
+
+        $records = $this->reportService->records($filters);
+
+        return response()->json(['records' => $records]);
     }
 }

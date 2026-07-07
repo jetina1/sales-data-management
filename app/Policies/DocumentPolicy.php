@@ -12,6 +12,17 @@ class DocumentPolicy
         return true;
     }
 
+    public function view(User $user, Document $document): bool
+    {
+        // Area Sales Manager can only view documents from their area
+        if ($user->isSalesManager()) {
+            return $document->region_id === $user->region_id
+                && $document->district_id === $user->district_id;
+        }
+
+        return true;
+    }
+
     public function create(User $user): bool
     {
         return true;
