@@ -3,8 +3,10 @@
 <h4 class="mb-4">Dashboard</h4>
 <div class="row g-3 mb-4">
     <?php $__currentLoopData = [
-        ['label'=>'Total Employees','value'=>$stats['total_employees'],'icon'=>'people','color'=>'primary'],
-        ['label'=>'Total Records','value'=>$stats['total_records'],'icon'=>'clipboard-data','color'=>'info'],
+        ['label'=>'Total Users','value'=>$stats['total_users'],'icon'=>'person-badge','color'=>'primary'],
+        ['label'=>'Active Employees','value'=>$stats['total_employees'],'icon'=>'people','color'=>'info'],
+        ['label'=>'Registered Agents','value'=>$stats['registered_agents'],'icon'=>'journal-check','color'=>'success'],
+        ['label'=>'Total Records','value'=>$stats['total_records'],'icon'=>'clipboard-data','color'=>'secondary'],
         ['label'=>'Pending Approvals','value'=>$stats['pending_approvals'],'icon'=>'hourglass-split','color'=>'warning'],
         ['label'=>'Approved','value'=>$stats['approved_records'],'icon'=>'check-circle','color'=>'success'],
         ['label'=>'Rejected','value'=>$stats['rejected_records'],'icon'=>'x-circle','color'=>'danger'],
@@ -36,14 +38,14 @@
     </div>
     <div class="col-lg-4">
         <div class="card stat-card mb-4">
-            <div class="card-header bg-white"><strong>Records by Region</strong></div>
+            <div class="card-header bg-white"><strong>District Counts</strong></div>
             <ul class="list-group list-group-flush">
-                <?php $__empty_1 = true; $__currentLoopData = $stats['records_by_region']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+                <?php $__empty_1 = true; $__currentLoopData = $stats['district_counts']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
                 <li class="list-group-item d-flex justify-content-between">
                     <span><?php echo e($row->name); ?></span><span class="badge bg-primary"><?php echo e($row->count); ?></span>
                 </li>
                 <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-                <li class="list-group-item text-muted">No data yet</li>
+                <li class="list-group-item text-muted">No districts yet</li>
                 <?php endif; ?>
             </ul>
         </div>

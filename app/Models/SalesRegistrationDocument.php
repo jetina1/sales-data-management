@@ -8,6 +8,15 @@ use Illuminate\Support\Facades\Storage;
 
 class SalesRegistrationDocument extends Model
 {
+    /**
+     * @property int $id
+     * @property int $sales_registration_id
+     * @property string $document_key
+     * @property string $file_path
+     * @property string $file_name
+     * @property string|null $mime_type
+     * @property int|null $file_size
+     */
     /** @var array<string, string> */
     public const LABELS = [
         'id_front' => 'ID — Front',

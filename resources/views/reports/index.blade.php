@@ -31,6 +31,15 @@
                         <option value="sales_registrations">Agent Registrations</option>
                     </select>
                 </div>
+                <div class="col-md-2">
+                    <label class="form-label">Sex</label>
+                    <select name="sex" class="form-select">
+                        <option value="">All</option>
+                        @foreach(\App\Enums\Sex::options() as $val => $label)
+                        <option value="{{ $val }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
             </div>
             <div class="mt-4 d-flex gap-2">
                 <a href="#" onclick="previewReport()" class="btn btn-secondary"><i class="bi bi-eye"></i> Preview</a>

@@ -46,23 +46,35 @@
                 <strong>Collected Agents</strong>
                 <span class="badge bg-warning text-dark">{{ $pending->count() }}</span>
             </div>
-            <div class="card-body collected-column p-2">
+            <div class="card-body collected-column p-2" data-collect-drop="1">
                 @forelse($pending as $item)
                 @php $reg = $item->salesRegistration; @endphp
                 <div class="distribute-card border rounded p-3 mb-2 bg-white"
                      draggable="true"
                      data-item-id="{{ $item->id }}"
                      data-assigned="0">
-                    <div class="font-monospace small text-primary mb-1">{{ $item->reference_code }}</div>
-                    @if($reg)
-                    <div class="fw-semibold small">{{ $reg->agent_name ?: $reg->organization_name }}</div>
-                    @if($reg->agent_code)
-                    <div class="text-muted small">Agent code: {{ $reg->agent_code }}</div>
-                    @endif
-                    <div class="text-muted small">{{ $reg->type->label() }} — {{ $reg->organization_name }}</div>
-                    @else
-                    <div class="fw-semibold small">{{ $item->title }}</div>
-                    @endif
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="font-monospace small text-primary mb-1">{{ $item->reference_code }}</div>
+                            @if($reg)
+                            <div class="fw-semibold small">{{ $reg->agent_name ?: $reg->organization_name }}</div>
+                            @if($reg->agent_code)
+                            <div class="text-muted small">Agent code: {{ $reg->agent_code }}</div>
+                            @endif
+                            <div class="text-muted small">{{ $reg->type->label() }} — {{ $reg->organization_name }}</div>
+                            @else
+                            <div class="fw-semibold small">{{ $item->title }}</div>
+                            @endif
+                        </div>
+                        <div class="btn-group" role="group">
+                            <a href="{{ route('entry-queue.form', $item) }}" class="btn btn-sm btn-outline-secondary">View</a>
+                            @if($reg)
+                                @can('update', $reg)
+                                    <a href="{{ route('sales.registrations.edit', $reg) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                @endcan
+                            @endif
+                        </div>
+                    </div>
                     <div class="text-muted small mt-1"><i class="bi bi-person me-1"></i>{{ $item->collector?->name }}</div>
                 </div>
                 @empty
@@ -83,16 +95,34 @@
                         <span class="badge bg-secondary">{{ $todos->count() }} to do</span>
                     </div>
                     <div class="card-body officer-drop-zone p-2" data-officer-id="{{ $officer->id }}">
-                        <p class="text-muted small px-1 mb-2">Drop collected agents here</p>
+                        <p class="text-muted small px-1 mb-2">Drop collected agents here. Distributed documents can be returned by dragging them back or clicking the return button.</p>
                         @forelse($todos as $item)
                         @php $reg = $item->salesRegistration; @endphp
-                        <div class="distribute-card border rounded p-2 mb-2 bg-light small" data-assigned="1">
-                            <div class="font-monospace text-primary">{{ $item->reference_code }}</div>
-                            @if($reg)
-                            <div class="fw-semibold">{{ $reg->agent_name ?: $reg->organization_name }}</div>
-                            @else
-                            <div>{{ $item->title }}</div>
-                            @endif
+                        <div class="distribute-card border rounded p-2 mb-2 bg-light small"
+                             draggable="true"
+                             data-item-id="{{ $item->id }}"
+                             data-assigned="1">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="font-monospace text-primary">{{ $item->reference_code }}</div>
+                                    @if($reg)
+                                    <div class="fw-semibold">{{ $reg->agent_name ?: $reg->organization_name }}</div>
+                                    @else
+                                    <div>{{ $item->title }}</div>
+                                    @endif
+                                </div>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ route('entry-queue.form', $item) }}" class="btn btn-sm btn-outline-secondary">View</a>
+                                    @if($reg)
+                                        @can('update', $reg)
+                                            <a href="{{ route('sales.registrations.edit', $reg) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                        @endcan
+                                    @endif
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-unassign data-item-id="{{ $item->id }}" title="Return to collected agents">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                         @empty
                         @endforelse

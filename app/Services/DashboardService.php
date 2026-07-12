@@ -2,8 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\EmployeeStatus;
 use App\Enums\RecordStatus;
+use App\Enums\RegistrationType;
+use App\Enums\UserRole;
 use App\Models\FieldRecord;
+use App\Models\SalesRegistration;
 use App\Models\Task;
 use App\Models\User;
 use App\Repositories\Eloquent\FieldRecordRepository;
@@ -29,13 +33,15 @@ class DashboardService
             ->pluck('count', 'status');
 
         return [
-            'total_employees' => User::where('employee_status', 'active')->count(),
+            'total_users' => User::query()->count(),
+            'total_employees' => User::query()->where('employee_status', EmployeeStatus::Active)->count(),
+            'registered_agents' => SalesRegistration::query()->where('type', RegistrationType::Agent)->count(),
             'total_records' => (clone $recordQuery)->count(),
             'pending_approvals' => $statusCounts[RecordStatus::Pending->value] ?? 0
                 + ($statusCounts[RecordStatus::UnderReview->value] ?? 0),
             'approved_records' => $statusCounts[RecordStatus::Approved->value] ?? 0,
             'rejected_records' => $statusCounts[RecordStatus::Rejected->value] ?? 0,
-            'records_by_region' => $this->recordRepository->countByRegion(),
+            'district_counts' => $this->getDistrictCounts(),
             'daily_submissions' => $this->recordRepository->dailySubmissions(),
             'monthly_stats' => $this->getMonthlyStats($collectorId),
             'top_collectors' => $this->recordRepository->topCollectors(),
@@ -79,5 +85,19 @@ class DashboardService
         }
 
         return $query->get();
+    }
+
+    protected function getDistrictCounts(): Collection
+    {
+        return \App\Models\District::query()
+            ->selectRaw('districts.name, COUNT(sales_registrations.id) as count')
+            ->leftJoin('sales_registrations', function ($join) {
+                $join->on('sales_registrations.district', '=', 'districts.id')
+                    ->where('sales_registrations.type', RegistrationType::Agent->value);
+            })
+            ->groupBy('districts.id', 'districts.name')
+            ->orderByDesc('count')
+            ->limit(10)
+            ->get();
     }
 }

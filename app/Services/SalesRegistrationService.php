@@ -119,7 +119,10 @@ class SalesRegistrationService
                 'region' => $data['region'] ?? null,
                 'district' => $data['district'] ?? null,
                 'kebele' => $data['kebele'] ?? null,
+                'business_category' => $data['business_category'] ?? null,
                 'business_type' => $data['business_type'] ?? null,
+                'latitude' => $data['latitude'] ?? null,
+                'longitude' => $data['longitude'] ?? null,
                 'status' => SalesRegistrationStatus::Submitted,
             ]);
 
@@ -184,7 +187,10 @@ class SalesRegistrationService
                 'region' => $data['region'] ?? null,
                 'district' => $data['district'] ?? null,
                 'kebele' => $data['kebele'] ?? null,
+                'business_category' => $data['business_category'] ?? null,
                 'business_type' => $data['business_type'] ?? null,
+                'latitude' => $data['latitude'] ?? null,
+                'longitude' => $data['longitude'] ?? null,
                 'status' => SalesRegistrationStatus::Submitted,
                 'return_reason' => null,
                 'returned_at' => null,
@@ -206,6 +212,19 @@ class SalesRegistrationService
     public function deleteDraft(SalesRegistration $registration): void
     {
         abort_unless($registration->isDraft(), 422, 'Only drafts can be deleted.');
+
+        DB::transaction(function () use ($registration) {
+            foreach ($registration->documents as $document) {
+                Storage::disk('public')->delete($document->file_path);
+            }
+
+            $registration->delete();
+        });
+    }
+
+    public function deleteCollectedRegistration(SalesRegistration $registration): void
+    {
+        abort_if($registration->isDraft(), 422, 'Only collected registrations can be deleted.');
 
         DB::transaction(function () use ($registration) {
             foreach ($registration->documents as $document) {
@@ -242,6 +261,9 @@ class SalesRegistrationService
             $attributes['sex'] = $data['sex'] ?? null;
             $attributes['city'] = $data['city'] ?? null;
             $attributes['district'] = $data['district'] ?? null;
+            $attributes['business_category'] = $data['business_category'] ?? null;
+            $attributes['latitude'] = $data['latitude'] ?? null;
+            $attributes['longitude'] = $data['longitude'] ?? null;
         } else {
             $attributes['agent_code'] = $data['agent_code'] ?? null;
             $attributes['agent_name'] = $data['agent_name'] ?? null;
@@ -377,7 +399,7 @@ class SalesRegistrationService
 
     public function markInvalidByManager(SalesRegistration $registration, User $manager, string $reason): SalesRegistration
     {
-        abort_unless($manager->isSalesManager(), 403);
+        abort_unless($manager->isAreaScopedManager(), 403);
         abort_unless($registration->canBeMarkedInvalidByManager(), 422, 'This registration cannot be marked invalid.');
 
         $registration->loadMissing('salesRep', 'queueItem');

@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -155,33 +156,83 @@ class SalesRegistrationController extends Controller
     public function destroy(SalesRegistration $registration): RedirectResponse
     {
         $this->authorize('delete', $registration);
-        $this->service->deleteDraft($registration);
 
-        return redirect()->route('sales.registrations.drafts')
-            ->with('success', 'Draft deleted.');
+        if ($registration->isDraft()) {
+            $this->service->deleteDraft($registration);
+
+            return redirect()->route('sales.registrations.drafts')
+                ->with('success', 'Draft deleted.');
+        }
+
+        if (auth()->user()->isAdmin()) {
+            $this->service->deleteCollectedRegistration($registration);
+
+            return redirect()->route('sales.registrations.index')
+                ->with('success', 'Registration deleted.');
+        }
+        abort(403);
+
+        // fallback return to satisfy static analysis (unreachable because abort() throws)
+        return redirect()->route('sales.registrations.index');
     }
 
     public function index(Request $request): View
     {
         $this->authorize('viewAny', SalesRegistration::class);
 
+        $filters = $request->only(['search', 'type', 'status', 'sex', 'edited']);
+
         $query = SalesRegistration::query()
             ->where('status', '!=', SalesRegistrationStatus::Draft)
             ->with('salesRep')
-            ->withCount('operators')
-            ->latest();
+            ->withCount('operators');
+
+        if ($request->filled('search')) {
+            $search = '%' . $request->string('search')->trim() . '%';
+            $query->where(function ($query) use ($search) {
+                $query->where('reference_code', 'like', $search)
+                    ->orWhere('organization_name', 'like', $search)
+                    ->orWhere('owner_name', 'like', $search)
+                    ->orWhere('agent_name', 'like', $search)
+                    ->orWhereHas('salesRep', function ($query) use ($search) {
+                        $query->where('name', 'like', $search);
+                    });
+            });
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->string('type')->value());
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->value());
+        }
+
+        if ($request->filled('sex')) {
+            $query->where('sex', $request->string('sex')->value());
+        }
+
+        if ($request->filled('edited')) {
+            $edited = $request->string('edited')->value();
+            if ($edited === 'yes') {
+                $query->whereColumn('updated_at', '>', 'created_at');
+            } elseif ($edited === 'no') {
+                $query->whereColumn('updated_at', '=', 'created_at');
+            }
+        }
 
         if ($request->user()->isFieldCollector()) {
             $query->where('sales_rep_id', $request->user()->id);
-        } elseif ($request->user()->isSalesManager()) {
+        } elseif ($request->user()->isAreaScopedManager()) {
             $query
                 ->where('type', RegistrationType::Agent)
                 ->fromSalesTeamOf($request->user());
         }
 
         return view('sales.index', [
-            'registrations' => $query->paginate(20),
-            'isTeamView' => $request->user()->isSalesManager(),
+            'registrations' => $query->latest()->paginate(20)->withQueryString(),
+            'isTeamView' => $request->user()->isAreaScopedManager(),
+            'filters' => $filters,
         ]);
     }
 
@@ -192,6 +243,84 @@ class SalesRegistrationController extends Controller
         $registration->load(['documents', 'salesRep', 'queueItem', 'operators']);
 
         return view('sales.show', compact('registration'));
+    }
+
+    public function edit(SalesRegistration $registration): View
+    {
+        $this->authorize('update', $registration);
+
+        $registration->load(['documents', 'salesRep', 'queueItem']);
+
+        return view('sales.register', $this->registerFormData(auth()->user(), $registration));
+    }
+
+    public function update(Request $request, SalesRegistration $registration): RedirectResponse
+    {
+        $this->authorize('update', $registration);
+
+        $rules = [
+            'registration_date' => ['required', 'date'],
+            'sales_name' => ['nullable', 'string', 'max:255'],
+            'sales_phone_number' => ['nullable', 'string', 'max:20'],
+            'organization_name' => ['required', 'string', 'max:255'],
+            'phone_number' => ['nullable', 'string', 'max:20'],
+            'parent_short_code' => ['nullable', 'string'],
+            'tin_number' => ['nullable', 'string'],
+            'trade_licence_number' => ['nullable', 'string'],
+            'owner_name' => ['nullable', 'string'],
+            'sex' => ['nullable', 'string'],
+            'city' => ['nullable', 'string'],
+            'agent_code' => ['nullable', 'string'],
+            'agent_name' => ['nullable', 'string'],
+            'region' => ['nullable', 'string'],
+            'district' => ['nullable', 'string'],
+            'kebele' => ['nullable', 'string'],
+            'business_category' => ['nullable', 'string'],
+            'business_type' => ['nullable', 'string'],
+            'latitude' => ['nullable', 'numeric'],
+            'longitude' => ['nullable', 'numeric'],
+        ];
+
+        $validated = $request->validate($rules);
+
+        DB::transaction(function () use ($validated, $request, $registration) {
+            $registration->update($validated);
+
+            $fileKeys = $registration->type === RegistrationType::Agent
+                ? $this->agentFileKeys()
+                : $this->merchantFileKeys();
+
+            foreach (array_keys($fileKeys) as $key) {
+                $file = $request->file($key);
+                if (! $file instanceof \Illuminate\Http\UploadedFile) {
+                    continue;
+                }
+
+                $path = $file->store("sales-registrations/{$registration->id}", 'public');
+
+                $existing = $registration->documents()->where('document_key', $key)->first();
+                if ($existing) {
+                    Storage::disk('public')->delete($existing->file_path);
+                    $existing->update([
+                        'file_name' => $file->getClientOriginalName(),
+                        'file_path' => $path,
+                        'mime_type' => $file->getMimeType(),
+                        'file_size' => $file->getSize(),
+                    ]);
+                    continue;
+                }
+
+                $registration->documents()->create([
+                    'document_key' => $key,
+                    'file_name' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'mime_type' => $file->getMimeType(),
+                    'file_size' => $file->getSize(),
+                ]);
+            }
+        });
+
+        return redirect()->route('sales.registrations.show', $registration)->with('success', 'Registration updated.');
     }
 
     public function activateOperator(SalesRegistration $registration, RegistrationOperator $operator): RedirectResponse

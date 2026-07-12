@@ -48,7 +48,7 @@ class LoginController extends Controller
         $home = match (true) {
             $user->isDataEntryOfficer() => route('entry-queue.index'),
             $user->isFieldCollector() => route('sales.register'),
-            $user->isSalesManager() => route('employees.index'),
+            $user->isAreaScopedManager() => route('employees.index'),
             default => route('dashboard'),
         };
 

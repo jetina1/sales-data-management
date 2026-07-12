@@ -28,23 +28,29 @@ class SalesUserController extends Controller
 
         $manager = auth()->user();
 
-        if ($manager->isSalesManager()) {
+        if ($manager->isAreaScopedManager()) {
             $manager->loadMissing(['region', 'zone', 'district']);
         }
 
         return view('employees.create-sales', [
-            'roles' => $manager->isSalesManager()
-                ? [UserRole::FieldCollector->value => UserRole::FieldCollector->label()]
-                : [
+            'roles' => $manager->isAdmin()
+                ? [
                     UserRole::FieldCollector->value => UserRole::FieldCollector->label(),
                     UserRole::SalesManager->value => UserRole::SalesManager->label(),
+                    UserRole::Distributor->value => UserRole::Distributor->label(),
                     UserRole::DataEntryOfficer->value => UserRole::DataEntryOfficer->label(),
                     UserRole::Supervisor->value => UserRole::Supervisor->label(),
                     UserRole::Admin->value => UserRole::Admin->label(),
-                ],
+                ]
+                : ($manager->isAreaScopedManager()
+                    ? [
+                        UserRole::FieldCollector->value => UserRole::FieldCollector->label(),
+                        UserRole::SalesManager->value => UserRole::SalesManager->label(),
+                    ]
+                    : [UserRole::FieldCollector->value => UserRole::FieldCollector->label()]),
             'regions' => $this->geography->allRegions(),
-            'usesManagerGeography' => $manager->isSalesManager(),
-            'managerArea' => $manager->isSalesManager() ? $manager : null,
+            'usesManagerGeography' => $manager->isAreaScopedManager(),
+            'managerArea' => $manager->isAreaScopedManager() ? $manager : null,
         ]);
     }
 

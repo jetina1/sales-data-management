@@ -126,6 +126,7 @@
 <?php $__env->startPush('scripts'); ?>
 <script src="<?php echo e(asset('js/document-upload.js')); ?>"></script>
 <script src="<?php echo e(asset('js/sales-registration-draft.js')); ?>"></script>
+<script src="<?php echo e(asset('js/sales-registration-map.js')); ?>"></script>
 <?php $__env->stopPush(); ?>
 
 <?php echo $__env->make('layouts.app', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH /Users/mac/Desktop/jeje/minu/resources/views/sales/register.blade.php ENDPATH**/ ?>

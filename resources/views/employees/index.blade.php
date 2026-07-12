@@ -5,7 +5,7 @@
     <div>
         <h4 class="mb-1">Employees</h4>
         <p class="text-muted small mb-0">
-            @if(auth()->user()->isSalesManager())
+            @if(auth()->user()->isAreaScopedManager())
                 Manage your sales team — register new sales staff and update their details.
             @else
                 All staff — sales, data entry, supervisors, and admins.

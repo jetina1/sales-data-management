@@ -28,9 +28,7 @@ class EmployeeController extends Controller
     {
         $filters = $request->all();
 
-        if (auth()->user()->isSalesManager()) {
-            $filters['role'] = UserRole::FieldCollector->value;
-            // Filter employees to only show those in the sales manager's area
+        if (auth()->user()->isAreaScopedManager()) {
             $filters['region_id'] = auth()->user()->region_id;
             $filters['zone_id'] = auth()->user()->zone_id;
             $filters['district_id'] = auth()->user()->district_id;
@@ -40,9 +38,14 @@ class EmployeeController extends Controller
 
         return view('employees.index', [
             'employees' => $employees,
-            'roles' => auth()->user()->isSalesManager()
-                ? [UserRole::FieldCollector->value => UserRole::FieldCollector->label()]
-                : UserRole::options(),
+            'roles' => auth()->user()->isAdmin()
+                ? UserRole::options()
+                : (auth()->user()->isAreaScopedManager()
+                    ? [
+                        UserRole::FieldCollector->value => UserRole::FieldCollector->label(),
+                        UserRole::SalesManager->value => UserRole::SalesManager->label(),
+                    ]
+                    : UserRole::options()),
             'regions' => $this->geography->allRegions(),
             'filters' => $filters,
         ]);
@@ -60,9 +63,14 @@ class EmployeeController extends Controller
     {
         return view('employees.edit', [
             'employee' => $employee,
-            'roles' => auth()->user()->isSalesManager()
-                ? [UserRole::FieldCollector->value => UserRole::FieldCollector->label()]
-                : UserRole::options(),
+            'roles' => auth()->user()->isAdmin()
+                ? UserRole::options()
+                : (auth()->user()->isAreaScopedManager()
+                    ? [
+                        UserRole::FieldCollector->value => UserRole::FieldCollector->label(),
+                        UserRole::SalesManager->value => UserRole::SalesManager->label(),
+                    ]
+                    : UserRole::options()),
             'regions' => $this->geography->allRegions(),
         ]);
     }

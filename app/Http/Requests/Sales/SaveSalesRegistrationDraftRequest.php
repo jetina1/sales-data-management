@@ -62,6 +62,9 @@ class SaveSalesRegistrationDraftRequest extends FormRequest
                 'trade_licence_page2' => $image,
                 'contract_page1' => $image,
                 'contract_page2' => $image,
+                'business_category' => ['nullable', 'string', 'max:255'],
+                'latitude' => ['nullable', 'numeric'],
+                'longitude' => ['nullable', 'numeric'],
             ]);
         } else {
             $rules = array_merge($rules, [

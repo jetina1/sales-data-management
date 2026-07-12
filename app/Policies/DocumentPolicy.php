@@ -14,8 +14,8 @@ class DocumentPolicy
 
     public function view(User $user, Document $document): bool
     {
-        // Area Sales Manager can only view documents from their area
-        if ($user->isSalesManager()) {
+        // Scoped managers can only view documents from their area
+        if ($user->isAreaScopedManager()) {
             return $document->region_id === $user->region_id
                 && $document->district_id === $user->district_id;
         }

@@ -71,7 +71,7 @@
                     <i class="bi bi-building me-2"></i> My Merchants
                 </a>
             </li>
-            <?php elseif($user->isSalesManager()): ?>
+            <?php elseif($user->isAreaScopedManager()): ?>
             
             <li class="nav-item">
                 <a class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active' : ''); ?>" href="<?php echo e(route('dashboard')); ?>">
@@ -175,6 +175,13 @@
                 </a>
             </li>
             <?php endif; ?>
+            <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('viewAny', App\Models\SalesRegistration::class)): ?>
+            <li class="nav-item">
+                <a class="nav-link <?php echo e(request()->routeIs('sales.registrations.*') ? 'active' : ''); ?>" href="<?php echo e(route('sales.registrations.index')); ?>">
+                    <i class="bi bi-journal-check me-2"></i> Registered Agent
+                </a>
+            </li>
+            <?php endif; ?>
             <li class="nav-item">
                 <a class="nav-link <?php echo e(request()->routeIs('merchants.index', 'merchants.show', 'merchants.create', 'merchants.edit') ? 'active' : ''); ?>" href="<?php echo e(route('merchants.index')); ?>">
                     <i class="bi bi-building me-2"></i> Merchants
@@ -232,7 +239,7 @@
                 <button class="btn btn-sm btn-outline-secondary d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')">
                     <i class="bi bi-list"></i>
                 </button>
-                <?php if (! ($user->isFieldCollector() || $user->isDataEntryOfficer() || $user->isSalesManager())): ?>
+                <?php if (! ($user->isFieldCollector() || $user->isDataEntryOfficer() || $user->isAreaScopedManager())): ?>
                 <form action="<?php echo e(route('search')); ?>" class="d-none d-md-flex">
                     <div class="input-group input-group-sm" style="width:280px">
                         <input type="text" name="q" class="form-control" placeholder="Global search..." value="<?php echo e(request('q')); ?>">

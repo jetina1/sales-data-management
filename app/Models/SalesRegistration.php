@@ -15,13 +15,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 
+/**
+ * @property int $id
+ * @property string $reference_code
+ * @property string|null $agent_code
+ * @property string|null $parent_short_code
+ * @property int|null $sales_rep_id
+ * @property \Illuminate\Support\Carbon|null $registration_date
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ */
 class SalesRegistration extends Model
 {
     protected $fillable = [
         'reference_code', 'type', 'registration_scope', 'source_agent_registration_id', 'registration_date', 'sales_rep_id',
         'sales_name', 'sales_phone_number', 'organization_name', 'phone_number',
         'parent_short_code', 'tin_number', 'trade_licence_number', 'owner_name', 'sex', 'city',
-        'agent_code', 'agent_name', 'region', 'district', 'kebele', 'business_type', 'status',
+        'agent_code', 'agent_name', 'region', 'district', 'kebele', 'business_type', 'business_category', 'latitude', 'longitude', 'status',
         'cbe_short_code', 'cbe_account_number', 'return_reason', 'returned_at', 'activated_at',
     ];
 
@@ -33,6 +43,8 @@ class SalesRegistration extends Model
             'business_type' => SalesBusinessType::class,
             'status' => SalesRegistrationStatus::class,
             'sex' => Sex::class,
+            'latitude' => 'float',
+            'longitude' => 'float',
             'registration_date' => 'date',
             'returned_at' => 'datetime',
             'activated_at' => 'datetime',

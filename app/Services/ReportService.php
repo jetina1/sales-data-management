@@ -113,6 +113,9 @@ class ReportService
         if (! empty($filters['district_id'])) {
             $query->where('district', $filters['district_id']);
         }
+        if (! empty($filters['sex'])) {
+            $query->where('sex', $filters['sex']);
+        }
         if (! empty($filters['date_from'])) {
             $query->whereDate('registration_date', '>=', $filters['date_from']);
         }

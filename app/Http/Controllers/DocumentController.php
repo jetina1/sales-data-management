@@ -25,15 +25,15 @@ class DocumentController extends Controller
     {
         $filters = $request->only(['search', 'region_id', 'district_id']);
 
-        // Area Sales Manager can only see documents from their area
-        if (auth()->user()->isSalesManager()) {
+        // Scoped managers can only see documents from their area
+        if (auth()->user()->isAreaScopedManager()) {
             $filters['region_id'] = auth()->user()->region_id;
             $filters['district_id'] = auth()->user()->district_id;
         }
 
         return view('documents.index', [
             'documents' => $this->repository->paginate(15, $filters),
-            'regions' => auth()->user()->isSalesManager()
+            'regions' => auth()->user()->isAreaScopedManager()
                 ? $this->geography->allRegions()->where('id', auth()->user()->region_id)
                 : $this->geography->allRegions(),
             'filters' => $filters,
@@ -44,8 +44,8 @@ class DocumentController extends Controller
     {
         $regions = $this->geography->allRegions();
         
-        // Area Sales Manager can only upload documents to their area
-        if (auth()->user()->isSalesManager()) {
+        // Scoped managers can only upload documents to their area
+        if (auth()->user()->isAreaScopedManager()) {
             $regions = $regions->where('id', auth()->user()->region_id);
         }
 

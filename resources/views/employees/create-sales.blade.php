@@ -68,9 +68,9 @@
                             <div class="form-text">Auto-generated — first name in capitals + 1234.</div>
                         </div>
                         <div class="col-12">
-                            <label class="form-label">Contract form *</label>
+                            <label class="form-label">ID *</label>
                             <input type="file" name="contract" class="form-control" accept=".pdf,image/*" required>
-                            <div class="form-text">Upload signed contract (PDF or image).</div>
+                            <div class="form-text">Upload the signed ID or contract document (PDF or image).</div>
                         </div>
                     </div>
                     <button type="submit" class="btn btn-primary mt-4">Create Account</button>
@@ -91,12 +91,12 @@
                     <dd class="col-sm-8 font-monospace" id="preview-password">—</dd>
                 </dl>
                 <hr>
-                <ul class="small text-muted mb-0 ps-3">
+                <!-- <ul class="small text-muted mb-0 ps-3">
                     <li id="username-rule">Sales / area sales manager / data entry username = first name in capitals + last 2 phone digits</li>
                     <li>Admin username = first name in capitals + <code>AR</code></li>
                     <li>Password = first name in capitals + <code>1234</code> (all roles)</li>
                     <li>Login with username or phone + password</li>
-                </ul>
+                </ul> -->
             </div>
         </div>
     </div>

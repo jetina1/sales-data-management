@@ -101,6 +101,35 @@ if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
     </div>
+    <div class="col-md-6">
+        <label class="form-label">Business Category *</label>
+        <select name="business_category" id="business_category" class="form-select" required>
+            <option value="">Please select</option>
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Business Type *</label>
+        <select name="business_type" id="business_type" class="form-select" required>
+            <option value="">Please select category first</option>
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Kebele *</label>
+        <input type="text" name="kebele" class="form-control" value="<?php echo e($field('kebele')); ?>" required>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Location *</label>
+        <div class="mb-2">
+            <input type="text" id="location_display" class="form-control" value="<?php echo e($field('latitude') && $field('longitude') ? $field('latitude').', '.$field('longitude') : 'Not set'); ?>" readonly required>
+        </div>
+        <div id="map-inline" style="height:420px;" class="mb-2"></div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-primary" id="select-location">OK</button>
+            <button type="button" class="btn btn-outline-secondary" id="use-device-location">Use device location</button>
+        </div>
+        <input type="hidden" name="latitude" id="latitude" value="<?php echo e($field('latitude')); ?>">
+        <input type="hidden" name="longitude" id="longitude" value="<?php echo e($field('longitude')); ?>">
+    </div>
 </div>
 
 <?php

@@ -20,8 +20,8 @@ class ReportController extends Controller
 
         $regions = $this->geography->allRegions();
         
-        // Area Sales Manager can only see reports from their area
-        if (auth()->user()->isSalesManager()) {
+        // Scoped managers can only see reports from their area
+        if (auth()->user()->isAreaScopedManager()) {
             $regions = $regions->where('id', auth()->user()->region_id);
         }
 
@@ -37,8 +37,8 @@ class ReportController extends Controller
             'date_from', 'date_to', 'region_id', 'district_id', 'collector_id', 'status',
         ]);
 
-        // Area Sales Manager can only export reports from their area
-        if (auth()->user()->isSalesManager()) {
+        // Scoped managers can only export reports from their area
+        if (auth()->user()->isAreaScopedManager()) {
             $filters['region_id'] = auth()->user()->region_id;
             $filters['zone_id'] = auth()->user()->zone_id;
             $filters['district_id'] = auth()->user()->district_id;

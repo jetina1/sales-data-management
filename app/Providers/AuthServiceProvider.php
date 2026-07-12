@@ -44,11 +44,13 @@ class AuthServiceProvider extends ServiceProvider
         Gate::define('export-reports', fn (User $user) => $user->hasRole(
             \App\Enums\UserRole::Admin,
             \App\Enums\UserRole::Supervisor,
+            \App\Enums\UserRole::Distributor,
             \App\Enums\UserRole::DataEntryOfficer,
         ));
         Gate::define('access-verification', fn (User $user) => $user->hasRole(
             \App\Enums\UserRole::Admin,
             \App\Enums\UserRole::Supervisor,
+            \App\Enums\UserRole::Distributor,
             \App\Enums\UserRole::DataEntryOfficer,
         ));
     }

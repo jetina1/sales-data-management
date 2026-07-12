@@ -16,7 +16,7 @@ class ReportController extends Controller
         $this->authorize('export-reports');
 
         $filters = $request->only([
-            'date_from', 'date_to', 'region_id', 'district_id', 'collector_id', 'status',
+            'date_from', 'date_to', 'region_id', 'district_id', 'collector_id', 'status', 'sex',
         ]);
 
         $dataset = $request->get('dataset');
@@ -43,11 +43,11 @@ class ReportController extends Controller
         $this->authorize('export-reports');
 
         $filters = $request->only([
-            'date_from', 'date_to', 'region_id', 'district_id', 'collector_id', 'status', 'search', 'category',
+            'date_from', 'date_to', 'region_id', 'district_id', 'collector_id', 'status', 'sex', 'search', 'category',
         ]);
 
-        // Area Sales Manager can only preview reports from their area
-        if (auth()->user()->isSalesManager()) {
+        // Scoped managers can only preview reports from their area
+        if (auth()->user()->isAreaScopedManager()) {
             $filters['region_id'] = auth()->user()->region_id;
             $filters['zone_id'] = auth()->user()->zone_id;
             $filters['district_id'] = auth()->user()->district_id;

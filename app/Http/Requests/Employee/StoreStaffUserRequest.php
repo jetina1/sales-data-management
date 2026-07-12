@@ -21,13 +21,19 @@ class StoreStaffUserRequest extends FormRequest
             ? [
                 UserRole::FieldCollector->value,
                 UserRole::SalesManager->value,
+                UserRole::Distributor->value,
                 UserRole::DataEntryOfficer->value,
                 UserRole::Supervisor->value,
                 UserRole::Admin->value,
             ]
-            : [UserRole::FieldCollector->value];
+            : ($this->user()->isAreaScopedManager()
+                ? [
+                    UserRole::FieldCollector->value,
+                    UserRole::SalesManager->value,
+                ]
+                : [UserRole::FieldCollector->value]);
 
-        $geographyRules = $this->user()->isSalesManager()
+        $geographyRules = $this->user()->isAreaScopedManager()
             ? [
                 'region_id' => ['required', 'exists:regions,id'],
                 'zone_id' => ['required', 'exists:zones,id'],
@@ -46,7 +52,7 @@ class StoreStaffUserRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (! $this->user()->isSalesManager()) {
+        if (! $this->user()->isAreaScopedManager()) {
             return;
         }
 
@@ -62,7 +68,7 @@ class StoreStaffUserRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            if (! $this->user()->isSalesManager()) {
+            if (! $this->user()->isAreaScopedManager()) {
                 return;
             }
 

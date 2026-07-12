@@ -71,8 +71,8 @@
                     <i class="bi bi-building me-2"></i> My Merchants
                 </a>
             </li>
-            @elseif($user->isSalesManager())
-            {{-- Area sales manager workflow --}}
+            @elseif($user->isAreaScopedManager())
+            {{-- Scoped area manager workflow --}}
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                     <i class="bi bi-speedometer2 me-2"></i> Dashboard
@@ -175,6 +175,13 @@
                 </a>
             </li>
             @endcan
+            @can('viewAny', App\Models\SalesRegistration::class)
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('sales.registrations.*') ? 'active' : '' }}" href="{{ route('sales.registrations.index') }}">
+                    <i class="bi bi-journal-check me-2"></i> Registered Agent
+                </a>
+            </li>
+            @endcan
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('merchants.index', 'merchants.show', 'merchants.create', 'merchants.edit') ? 'active' : '' }}" href="{{ route('merchants.index') }}">
                     <i class="bi bi-building me-2"></i> Merchants
@@ -232,7 +239,7 @@
                 <button class="btn btn-sm btn-outline-secondary d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')">
                     <i class="bi bi-list"></i>
                 </button>
-                @unless($user->isFieldCollector() || $user->isDataEntryOfficer() || $user->isSalesManager())
+                @unless($user->isFieldCollector() || $user->isDataEntryOfficer() || $user->isAreaScopedManager())
                 <form action="{{ route('search') }}" class="d-none d-md-flex">
                     <div class="input-group input-group-sm" style="width:280px">
                         <input type="text" name="q" class="form-control" placeholder="Global search..." value="{{ request('q') }}">

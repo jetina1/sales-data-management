@@ -19,9 +19,11 @@ class UpdateEmployeeRequest extends FormRequest
     public function rules(): array
     {
         $userId = $this->route('employee')->id;
-        $allowedRoles = $this->user()->isSalesManager()
-            ? [UserRole::FieldCollector->value]
-            : null;
+        $allowedRoles = $this->user()->isAdmin()
+            ? null
+            : ($this->user()->isAreaScopedManager()
+                ? [UserRole::FieldCollector->value, UserRole::SalesManager->value]
+                : null);
 
         return array_merge([
             'name' => ['required', 'string', 'max:255'],

@@ -278,6 +278,24 @@ class DataEntryQueueService
         return $item->fresh()->load(['merchant', 'assignee', 'creator']);
     }
 
+    public function releaseAssignment(User $admin, DataEntryQueueItem $item): DataEntryQueueItem
+    {
+        if ($item->status !== DataEntryQueueStatus::Todo) {
+            throw new InvalidArgumentException('Only items still in To Do can be returned to the collected queue.');
+        }
+
+        if (! $item->assigned_to) {
+            throw new InvalidArgumentException('This document is not currently assigned.');
+        }
+
+        $item->update([
+            'assigned_to' => null,
+            'assigned_by' => null,
+        ]);
+
+        return $item->fresh()->load(['merchant', 'assignee', 'creator']);
+    }
+
     public function unassignedCount(): int
     {
         return DataEntryQueueItem::query()

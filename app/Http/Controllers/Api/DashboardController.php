@@ -17,7 +17,9 @@ class DashboardController extends Controller
         $stats = $this->dashboardService->getStats($collectorId);
 
         return response()->json([
+            'total_users' => $stats['total_users'],
             'total_employees' => $stats['total_employees'],
+            'registered_agents' => $stats['registered_agents'],
             'total_records' => $stats['total_records'],
             'pending_approvals' => $stats['pending_approvals'],
             'approved_records' => $stats['approved_records'],

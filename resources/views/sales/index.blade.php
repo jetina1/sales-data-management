@@ -16,6 +16,57 @@
     <a href="{{ route('sales.register') }}" class="btn btn-primary btn-sm">New registration</a>
     @endcan
 </div>
+<form method="GET" action="{{ route('sales.registrations.index') }}" class="card stat-card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Search</label>
+                <input type="search" name="search" class="form-control form-control-sm" value="{{ $filters['search'] ?? '' }}" placeholder="Reference, organization, owner, sales rep">
+            </div>
+            @unless(!empty($isTeamView))
+            <div class="col-md-2">
+                <label class="form-label small">Type</label>
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    @foreach(App\Enums\RegistrationType::cases() as $item)
+                    <option value="{{ $item->value }}" @selected(($filters['type'] ?? '') === $item->value)>{{ $item->label() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @endunless
+            <div class="col-md-2">
+                <label class="form-label small">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    @foreach(App\Enums\SalesRegistrationStatus::cases() as $status)
+                    <option value="{{ $status->value }}" @selected(($filters['status'] ?? '') === $status->value)>{{ $status->label() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Edited</label>
+                <select name="edited" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    <option value="yes" @selected(($filters['edited'] ?? '') === 'yes')>Edited</option>
+                    <option value="no" @selected(($filters['edited'] ?? '') === 'no')>Not edited</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Owner Sex</label>
+                <select name="sex" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    @foreach(App\Enums\Sex::options() as $value => $label)
+                    <option value="{{ $value }}" @selected(($filters['sex'] ?? '') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+                <a href="{{ route('sales.registrations.index') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </div>
+    </div>
+</form>
 <div class="card stat-card">
     <div class="table-responsive">
         <table class="table table-hover mb-0 align-middle">

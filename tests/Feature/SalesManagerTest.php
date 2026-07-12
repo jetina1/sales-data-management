@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\RegistrationType;
+use App\Enums\SalesRegistrationStatus;
+use App\Enums\Sex;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -168,6 +171,67 @@ class SalesManagerTest extends TestCase
             ->assertOk()
             ->assertSee('Created by')
             ->assertSee($salesRep->name);
+    }
+
+    public function test_sales_manager_can_filter_team_agent_registrations_by_owner_sex(): void
+    {
+        $manager = $this->createSalesManagerWithArea();
+
+        $salesRep = User::factory()->create([
+            'username' => 'SALES003',
+            'region_id' => $manager->region_id,
+            'zone_id' => $manager->zone_id,
+            'district_id' => $manager->district_id,
+        ]);
+
+        $maleAgent = \App\Models\SalesRegistration::create([
+            'reference_code' => 'AG-2026-00005',
+            'type' => RegistrationType::Agent,
+            'registration_date' => now()->toDateString(),
+            'sales_rep_id' => $salesRep->id,
+            'sales_name' => $salesRep->name,
+            'sales_phone_number' => '0911111112',
+            'organization_name' => 'Male Owner Agent',
+            'phone_number' => '0922222223',
+            'tin_number' => '0001112234',
+            'sex' => Sex::Male,
+            'status' => SalesRegistrationStatus::InDataEntry,
+        ]);
+
+        $femaleAgent = \App\Models\SalesRegistration::create([
+            'reference_code' => 'AG-2026-00006',
+            'type' => RegistrationType::Agent,
+            'registration_date' => now()->toDateString(),
+            'sales_rep_id' => $salesRep->id,
+            'sales_name' => $salesRep->name,
+            'sales_phone_number' => '0911111113',
+            'organization_name' => 'Female Owner Agent',
+            'phone_number' => '0922222224',
+            'tin_number' => '0001112235',
+            'sex' => Sex::Female,
+            'status' => SalesRegistrationStatus::InDataEntry,
+        ]);
+
+        \App\Models\SalesRegistration::create([
+            'reference_code' => 'AG-2026-00007',
+            'type' => RegistrationType::Merchant,
+            'registration_date' => now()->toDateString(),
+            'sales_rep_id' => $salesRep->id,
+            'sales_name' => $salesRep->name,
+            'sales_phone_number' => '0911111114',
+            'organization_name' => 'Merchant With Male Owner',
+            'phone_number' => '0922222225',
+            'tin_number' => '0001112236',
+            'sex' => Sex::Male,
+            'status' => SalesRegistrationStatus::InDataEntry,
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('sales.registrations.index', ['sex' => Sex::Male->value]))
+            ->assertOk()
+            ->assertSee($maleAgent->reference_code)
+            ->assertDontSee($femaleAgent->reference_code)
+            ->assertDontSee('Merchant With Male Owner');
     }
 
     public function test_sales_manager_can_mark_team_agent_invalid_with_reason(): void

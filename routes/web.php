@@ -44,6 +44,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('entry-queue/distribute', [DataEntryQueueController::class, 'distribute'])->name('entry-queue.distribute');
     Route::post('entry-queue/distribute', [DataEntryQueueController::class, 'runDistribute'])->name('entry-queue.distribute.run');
     Route::post('entry-queue/{entryQueue}/assign', [DataEntryQueueController::class, 'assign'])->name('entry-queue.assign.item');
+    Route::post('entry-queue/{entryQueue}/unassign', [DataEntryQueueController::class, 'unassign'])->name('entry-queue.unassign');
     Route::post('entry-queue', [DataEntryQueueController::class, 'store'])->name('entry-queue.store');
     Route::post('entry-queue/{entryQueue}/status', [DataEntryQueueController::class, 'updateStatus'])->name('entry-queue.status');
     Route::get('entry-queue/{entryQueue}/form', [DataEntryQueueController::class, 'form'])->name('entry-queue.form');
@@ -59,6 +60,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('registrations/drafts', [SalesRegistrationController::class, 'drafts'])->name('sales.registrations.drafts');
     Route::delete('registrations/{registration}', [SalesRegistrationController::class, 'destroy'])->name('sales.registrations.destroy');
     Route::get('registrations', [SalesRegistrationController::class, 'index'])->name('sales.registrations.index');
+    Route::get('registrations/{registration}/edit', [SalesRegistrationController::class, 'edit'])->name('sales.registrations.edit');
+    Route::put('registrations/{registration}', [SalesRegistrationController::class, 'update'])->name('sales.registrations.update');
     Route::get('registrations/{registration}', [SalesRegistrationController::class, 'show'])->name('sales.registrations.show');
     Route::post('registrations/{registration}/mark-invalid', [SalesRegistrationController::class, 'markInvalid'])->name('sales.registrations.mark-invalid');
     Route::post('registrations/{registration}/operators/{operator}/activate', [SalesRegistrationController::class, 'activateOperator'])->name('sales.registrations.operators.activate');

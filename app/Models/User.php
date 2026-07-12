@@ -88,9 +88,19 @@ class User extends Authenticatable
         return $this->role === UserRole::Supervisor;
     }
 
+    public function isDistributor(): bool
+    {
+        return $this->role === UserRole::Distributor;
+    }
+
     public function isSalesManager(): bool
     {
         return $this->role === UserRole::SalesManager;
+    }
+
+    public function isAreaScopedManager(): bool
+    {
+        return $this->isSalesManager() || $this->isDistributor();
     }
 
     public function isFieldCollector(): bool
@@ -113,15 +123,26 @@ class User extends Authenticatable
         return in_array($this->role, $roles, true);
     }
 
-    public function managesSalesRep(User $salesRep): bool
+    public function managesUser(User $target): bool
     {
-        if (! $this->isSalesManager() || ! $salesRep->isFieldCollector()) {
+        if (! $this->isAreaScopedManager()) {
             return false;
         }
 
-        return $this->region_id === $salesRep->region_id
-            && $this->zone_id === $salesRep->zone_id
-            && $this->district_id === $salesRep->district_id;
+        if (! $target->isFieldCollector() && ! $target->isSalesManager()) {
+            return false;
+        }
+
+        return $this->region_id === $target->region_id
+            && $this->zone_id === $target->zone_id
+            && $this->district_id === $target->district_id;
+    }
+
+    public function managesSalesRep(User $salesRep): bool
+    {
+        return $this->isAreaScopedManager()
+            && $salesRep->isFieldCollector()
+            && $this->managesUser($salesRep);
     }
 
     public static function normalizeUsername(?string $username): ?string

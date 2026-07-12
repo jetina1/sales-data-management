@@ -164,6 +164,27 @@ class DataEntryQueueController extends Controller
         return back()->with('success', 'Document assigned to data entry officer.');
     }
 
+    public function unassign(Request $request, DataEntryQueueItem $entryQueue): RedirectResponse|JsonResponse
+    {
+        $this->authorize('distribute', DataEntryQueueItem::class);
+
+        try {
+            $this->service->releaseAssignment($request->user(), $entryQueue);
+        } catch (\InvalidArgumentException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Document returned to collected queue.']);
+        }
+
+        return back()->with('success', 'Document returned to collected queue.');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $this->authorize('create', DataEntryQueueItem::class);

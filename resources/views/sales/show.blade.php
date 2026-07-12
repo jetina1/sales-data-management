@@ -20,7 +20,7 @@
     <div>
         <h4 class="mb-1">{{ $registration->type->label() }} — {{ $registration->organization_name }}</h4>
         <p class="text-muted small mb-0 font-monospace">{{ $registration->reference_code }}</p>
-        @if(auth()->user()->isSalesManager())
+        @if(auth()->user()->isAreaScopedManager())
         <p class="text-muted small mb-0">Created by <strong>{{ $registration->salesRep->name }}</strong></p>
         @endif
         @if($registration->type === App\Enums\RegistrationType::Agent)
@@ -37,6 +37,17 @@
         <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#invalidModal{{ $registration->id }}">
             <i class="bi bi-x-circle me-1"></i> Mark invalid
         </button>
+        @endcan
+        @can('delete', $registration)
+        @if(auth()->user()->isAdmin() && ! $registration->isDraft())
+        <form method="POST" action="{{ route('sales.registrations.destroy', $registration) }}" class="d-inline" onsubmit="return confirm('Delete this collected registration permanently?')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash me-1"></i> Delete
+            </button>
+        </form>
+        @endif
         @endcan
         <button type="button" class="btn btn-sm btn-outline-primary" data-copy-all="#registration-form">
             <i class="bi bi-clipboard-plus me-1"></i> Copy all fields

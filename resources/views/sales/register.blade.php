@@ -124,4 +124,5 @@
 @push('scripts')
 <script src="{{ asset('js/document-upload.js') }}"></script>
 <script src="{{ asset('js/sales-registration-draft.js') }}"></script>
+<script src="{{ asset('js/sales-registration-map.js') }}"></script>
 @endpush

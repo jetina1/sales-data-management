@@ -18,6 +18,7 @@ class SalesRegistrationPolicy
             UserRole::Admin,
             UserRole::Supervisor,
             UserRole::SalesManager,
+            UserRole::Distributor,
             UserRole::FieldCollector,
         );
     }
@@ -28,7 +29,7 @@ class SalesRegistrationPolicy
             return true;
         }
 
-        if ($user->isSalesManager()) {
+        if ($user->isAreaScopedManager()) {
             $registration->loadMissing('salesRep');
 
             return $registration->salesRep !== null
@@ -40,7 +41,7 @@ class SalesRegistrationPolicy
 
     public function markInvalid(User $user, SalesRegistration $registration): bool
     {
-        if (! $user->isSalesManager()) {
+        if (! $user->isAreaScopedManager()) {
             return false;
         }
 
@@ -58,18 +59,19 @@ class SalesRegistrationPolicy
         return $user->hasRole(
             UserRole::Admin,
             UserRole::Supervisor,
+            UserRole::Distributor,
             UserRole::FieldCollector,
         );
     }
 
     public function update(User $user, SalesRegistration $registration): bool
     {
-        if (! $registration->isEditableBySales()) {
-            return false;
-        }
-
         if ($user->hasRole(UserRole::Admin, UserRole::Supervisor)) {
             return true;
+        }
+
+        if (! $registration->isEditableBySales()) {
+            return false;
         }
 
         if ($user->isFieldCollector()) {
@@ -81,6 +83,10 @@ class SalesRegistrationPolicy
 
     public function delete(User $user, SalesRegistration $registration): bool
     {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
         return $this->update($user, $registration);
     }
 

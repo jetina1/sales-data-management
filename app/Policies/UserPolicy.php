@@ -9,7 +9,7 @@ class UserPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(UserRole::Admin, UserRole::Supervisor, UserRole::SalesManager);
+        return $user->hasRole(UserRole::Admin, UserRole::Supervisor, UserRole::SalesManager, UserRole::Distributor);
     }
 
     public function view(User $user, User $model): bool
@@ -22,9 +22,8 @@ class UserPolicy
             return true;
         }
 
-        if ($user->isSalesManager()) {
-            // SalesManager can only view employees in their area
-            return $model->isFieldCollector() && $user->managesSalesRep($model);
+        if ($user->isAreaScopedManager()) {
+            return $user->managesUser($model);
         }
 
         return false;
@@ -32,13 +31,13 @@ class UserPolicy
 
     public function create(User $user): bool
     {
-        return $user->isAdmin() || $user->isSalesManager();
+        return $user->isAdmin() || $user->isAreaScopedManager();
     }
 
     public function update(User $user, User $model): bool
     {
-        if ($model->isFieldCollector()) {
-            return $user->isAdmin() || $user->isSalesManager();
+        if ($model->isFieldCollector() || $model->isSalesManager()) {
+            return $user->isAdmin() || $user->isAreaScopedManager();
         }
 
         if ($user->isAdmin()) {

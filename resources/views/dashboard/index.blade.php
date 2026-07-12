@@ -4,8 +4,10 @@
 <h4 class="mb-4">Dashboard</h4>
 <div class="row g-3 mb-4">
     @foreach([
-        ['label'=>'Total Employees','value'=>$stats['total_employees'],'icon'=>'people','color'=>'primary'],
-        ['label'=>'Total Records','value'=>$stats['total_records'],'icon'=>'clipboard-data','color'=>'info'],
+        ['label'=>'Total Users','value'=>$stats['total_users'],'icon'=>'person-badge','color'=>'primary'],
+        ['label'=>'Active Employees','value'=>$stats['total_employees'],'icon'=>'people','color'=>'info'],
+        ['label'=>'Registered Agents','value'=>$stats['registered_agents'],'icon'=>'journal-check','color'=>'success'],
+        ['label'=>'Total Records','value'=>$stats['total_records'],'icon'=>'clipboard-data','color'=>'secondary'],
         ['label'=>'Pending Approvals','value'=>$stats['pending_approvals'],'icon'=>'hourglass-split','color'=>'warning'],
         ['label'=>'Approved','value'=>$stats['approved_records'],'icon'=>'check-circle','color'=>'success'],
         ['label'=>'Rejected','value'=>$stats['rejected_records'],'icon'=>'x-circle','color'=>'danger'],
@@ -37,14 +39,14 @@
     </div>
     <div class="col-lg-4">
         <div class="card stat-card mb-4">
-            <div class="card-header bg-white"><strong>Records by Region</strong></div>
+            <div class="card-header bg-white"><strong>District Counts</strong></div>
             <ul class="list-group list-group-flush">
-                @forelse($stats['records_by_region'] as $row)
+                @forelse($stats['district_counts'] as $row)
                 <li class="list-group-item d-flex justify-content-between">
                     <span>{{ $row->name }}</span><span class="badge bg-primary">{{ $row->count }}</span>
                 </li>
                 @empty
-                <li class="list-group-item text-muted">No data yet</li>
+                <li class="list-group-item text-muted">No districts yet</li>
                 @endforelse
             </ul>
         </div>
